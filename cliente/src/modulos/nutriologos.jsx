@@ -9,7 +9,7 @@ import { useListas, PACIENTE, num } from './comun.jsx';
 // =================================================================== Consulta y mediciones
 const COL_CITA_DIA = [
   { t: 'hora', v: (c) => <b className="mono">{hhmm(c.hora)}</b> },
-  { t: 'paciente', v: (c) => <span><b>{nombreP(c)}</b> {c.tipo_paciente && <Estado e={c.tipo_paciente} />}</span> },
+  { t: 'paciente', v: (c) => <span><b>{nombreP(c)}</b> {Number(c.primera) === 1 ? <span className="marca-primera">Primera consulta</span> : c.tipo_paciente && <Estado e={c.tipo_paciente} />}</span> },
   { t: 'nutriólogo', k: 'nutriologo' },
   { t: 'cita', v: (c) => <EstadoCita e={c.estado} /> },
   { t: 'consulta', v: (c) => (c.id_consulta ? <Estado e={c.estado_consulta} /> : '—') },
@@ -74,17 +74,35 @@ function Consulta({ c, setC, children }) {
   if (!d.datos) return <p className="vacio">{d.error || 'Cargando la consulta…'}</p>;
   return children(d.datos, d.recargar, setC, c);
 }
+// Mediciones de la báscula de bioimpedancia y la estatura. El IMC es derivado: lo calcula el sistema con peso y estatura.
+export function calcularImc(m = {}) {
+  const p = Number(m.peso_kg); const e = Number(m.estatura_cm);
+  return p > 0 && e > 0 ? Math.round((p * 10000) / (e * e) * 10) / 10 : null;
+}
+// Clasificación de la OMS para adultos.
+export function claseImc(i) {
+  if (i === null || i === undefined) return '';
+  return i < 18.5 ? 'bajo peso' : i < 25 ? 'peso normal' : i < 30 ? 'sobrepeso' : i < 35 ? 'obesidad grado I' : i < 40 ? 'obesidad grado II' : 'obesidad grado III';
+}
+const textoImc = (m) => { const i = calcularImc(m); return i === null ? 'Escribe peso y estatura' : `${num(i, 1)} (${claseImc(i)})`; };
+const unidadPlural = (u, n) => (n === 1 || !u ? u : /[aeiou]$/.test(u) ? u + 's' : u + 'es');
 const MEDIDAS = [
-  { k: 'grasa_visceral', t: 'grasa visceral', tipo: 'numero', min: 1, max: 59 },
-  { k: 'estatura_cm', t: 'estatura (cm)', tipo: 'decimal', paso: '0.1' },
-  { k: 'porcentaje_grasa', t: '% de grasa', tipo: 'decimal', paso: '0.1' },
+  { k: 'peso_kg', t: 'peso (kg)', tipo: 'decimal', paso: '0.1', min: 20, max: 350 },
+  { k: 'estatura_cm', t: 'estatura (cm)', tipo: 'decimal', paso: '0.1', min: 50, max: 250 },
+  { t: 'IMC', der: true, v: textoImc },
+  { k: 'porcentaje_grasa', t: '% de grasa', tipo: 'decimal', paso: '0.1', min: 0, max: 100 },
+  { k: 'porcentaje_musculo', t: '% de músculo', tipo: 'decimal', paso: '0.1', min: 0, max: 100 },
+  { k: 'grasa_visceral', t: 'grasa visceral', tipo: 'numero', min: 1, max: 59, ayuda: 'Nivel de 1 a 59 que da la báscula.' },
 ];
+const soloMedidas = (v) => Object.fromEntries(MEDIDAS.filter((m) => m.k).map((m) => [m.k, v[m.k] === '' ? null : v[m.k]]));
+// Si no hay medición de hoy, la estatura se toma de la consulta anterior (rara vez cambia en un adulto).
+const inicialMedidas = (x) => x.medicion || (x.anterior && x.anterior.estatura_cm ? { estatura_cm: x.anterior.estatura_cm } : {});
 function RegistrarMediciones() {
   return (
     <ConsultaEnUso soloAbiertas>
       {(x, recargar) => (
-        <Forma id={['id_medicion', x.medicion ? x.medicion.id_medicion : null]} clave={x.consulta.id_consulta} inicial={x.medicion || {}} boton="Registrar mediciones" exito="Mediciones registradas."
-          campos={[{ t: 'paciente', fijo: nombreP(x.paciente) }, ...MEDIDAS]} onEnviar={(v) => put(`/nutriologos/consultas/${x.consulta.id_consulta}`, { grasa_visceral: v.grasa_visceral, estatura_cm: v.estatura_cm, porcentaje_grasa: v.porcentaje_grasa })} despues={recargar} />
+        <Forma id={['id_medicion', x.medicion ? x.medicion.id_medicion : null]} clave={x.consulta.id_consulta} inicial={inicialMedidas(x)} boton="Guardar mediciones" exito="Mediciones guardadas."
+          campos={[{ t: 'paciente', fijo: nombreP(x.paciente) }, ...MEDIDAS]} onEnviar={(v) => put(`/nutriologos/consultas/${x.consulta.id_consulta}`, soloMedidas(v))} despues={recargar} />
       )}
     </ConsultaEnUso>
   );
@@ -93,17 +111,22 @@ function Comparar() {
   return (
     <ConsultaEnUso>
       {(x) => {
-        const a = x.medicion || {}; const b = x.anterior || {};
-        const fila = (t, k, d = 1) => {
-          const dif = a[k] !== null && a[k] !== undefined && b[k] !== null && b[k] !== undefined ? Number(a[k]) - Number(b[k]) : null;
-          return [<div key={t + 'a'}><b>{t}</b></div>, <div key={t + 'b'} className="mono">{num(a[k], d)}</div>, <div key={t + 'c'} className="mono">{num(b[k], d)}</div>,
-            <div key={t + 'd'} className="mono" style={{ color: dif > 0 ? 'var(--critico)' : dif < 0 ? 'var(--bien)' : undefined }}>{dif === null ? '—' : (dif > 0 ? '+' : '') + num(dif, d)}</div>];
+        const a = { ...(x.medicion || {}), imc: calcularImc(x.medicion || {}) };
+        const b = { ...(x.anterior || {}), imc: calcularImc(x.anterior || {}) };
+        // baja = es bueno que baje (verde); sube = es bueno que suba (el músculo)
+        const fila = (t, k, d, sentido) => {
+          const hay = (o) => o[k] !== null && o[k] !== undefined && o[k] !== '';
+          const dif = hay(a) && hay(b) ? Number(a[k]) - Number(b[k]) : null;
+          const bueno = dif === null || dif === 0 || !sentido ? null : (sentido === 'baja' ? dif < 0 : dif > 0);
+          return [<div key={t + 'a'}><b>{t}</b></div>, <div key={t + 'b'}>{num(a[k], d)}</div>, <div key={t + 'c'}>{num(b[k], d)}</div>,
+            <div key={t + 'd'} style={{ color: bueno === null ? undefined : bueno ? 'var(--bien)' : 'var(--critico)' }}>{dif === null ? '—' : (dif > 0 ? '+' : '') + num(dif, d)}</div>];
         };
         return (
           <div>
             <div className="comparacion">
               <div className="cab">Medida</div><div className="cab">Hoy</div><div className="cab">Anterior{b.fecha_hora ? ' (' + fechaCorta(b.fecha_hora) + ')' : ''}</div><div className="cab">Diferencia</div>
-              {fila('grasa visceral', 'grasa_visceral', 0)}{fila('estatura (cm)', 'estatura_cm')}{fila('% de grasa', 'porcentaje_grasa')}
+              {fila('peso (kg)', 'peso_kg', 1, 'baja')}{fila('IMC', 'imc', 1, 'baja')}{fila('% de grasa', 'porcentaje_grasa', 1, 'baja')}
+              {fila('% de músculo', 'porcentaje_musculo', 1, 'sube')}{fila('grasa visceral', 'grasa_visceral', 0, 'baja')}{fila('estatura (cm)', 'estatura_cm', 1)}
             </div>
             {!x.anterior && <p className="aclaracion">Es su primera medición: no hay una anterior con qué comparar.</p>}
           </div>
@@ -118,7 +141,7 @@ function ModificarMediciones() {
       {(x, recargar) => (
         <Forma id={['id_consulta', x.consulta.id_consulta]} clave={x.consulta.id_consulta} inicial={{ ...(x.medicion || {}), notas: x.consulta.notas || '' }} boton="Guardar cambios" exito="Mediciones y notas modificadas."
           campos={[...MEDIDAS, { k: 'notas', t: 'notas del nutriólogo', tipo: 'area' }]} nota="Solo se puede modificar mientras la consulta está abierta."
-          onEnviar={(v) => put(`/nutriologos/consultas/${x.consulta.id_consulta}`, { grasa_visceral: v.grasa_visceral, estatura_cm: v.estatura_cm, porcentaje_grasa: v.porcentaje_grasa, notas: v.notas })} despues={recargar} />
+          onEnviar={(v) => put(`/nutriologos/consultas/${x.consulta.id_consulta}`, { ...soloMedidas(v), notas: v.notas })} despues={recargar} />
       )}
     </ConsultaEnUso>
   );
@@ -338,7 +361,7 @@ function AsignarProtocolo() {
       {(p) => <Vigente p={p}>{(v, recargar) => (v ? <p className="aclaracion">{nombreP(p)} ya tiene un protocolo vigente. Para cambiarlo usa Subir dosis o Finalizar protocolo.</p> : (
         <Forma id={['id_protocolo', null]} clave={p.id_paciente} boton="Asignar protocolo" exito="Protocolo asignado."
           campos={[{ t: 'paciente', fijo: nombreP(p) }, { t: 'nutriólogo', der: true, v: usuario.nombre },
-            { k: 'id_equivalencia', t: 'equivalencia', tipo: 'select', opciones: opciones(eqs, 'id_equivalencia', (e) => `${e.producto} · ${Number(e.dosis_mg)} mg · ${Number(e.unidades_consumidas)} ${e.unidad_base}`) },
+            { k: 'id_equivalencia', t: 'medicamento y dosis', tipo: 'select', opciones: opciones(eqs, 'id_equivalencia', (e) => `${e.producto} ${Number(e.dosis_mg)} mg (${Number(e.unidades_consumidas)} ${unidadPlural(e.unidad_base, Number(e.unidades_consumidas))} por aplicación)`) },
             { t: 'fecha de inicio', der: true, v: fechaCorta(hoyTxt()) }]}
           onEnviar={(x) => post('/nutriologos/protocolos', { id_paciente: p.id_paciente, id_equivalencia: x.id_equivalencia })} despues={recargar} />
       ))}</Vigente>}
@@ -453,8 +476,9 @@ function Evolucion() {
     <EnUso {...PACIENTE}>
       {(p) => <Historial p={p}>{(h) => (
         <div>
-          {h.evolucion.length > 1 && <div style={{ marginBottom: 14 }}><p className="pequeno tenue">% de grasa por consulta</p><Linea valores={h.evolucion.filter((m) => m.porcentaje_grasa !== null).map((m) => Number(m.porcentaje_grasa))} alto={80} etiqueta="Evolución del porcentaje de grasa" /></div>}
-          <Libro columnas={[{ t: 'consulta', v: (m) => <span className="mono">{fechaHora(m.fecha_hora)}</span> }, { t: 'grasa visceral', v: (m) => num(m.grasa_visceral), num: true }, { t: 'estatura (cm)', v: (m) => num(m.estatura_cm, 1), num: true }, { t: '% de grasa', v: (m) => num(m.porcentaje_grasa, 1), num: true }]}
+          {h.evolucion.filter((m) => m.peso_kg !== null).length > 1 && <div style={{ marginBottom: 14 }}><p className="pequeno tenue">Peso por consulta (kg)</p><Linea valores={h.evolucion.filter((m) => m.peso_kg !== null).map((m) => Number(m.peso_kg))} alto={80} etiqueta="Evolución del peso" /></div>}
+          <Libro columnas={[{ t: 'consulta', v: (m) => fechaHora(m.fecha_hora) }, { t: 'peso (kg)', v: (m) => num(m.peso_kg, 1), num: true }, { t: 'IMC', v: (m) => num(m.imc, 1), num: true },
+            { t: '% de grasa', v: (m) => num(m.porcentaje_grasa, 1), num: true }, { t: '% de músculo', v: (m) => num(m.porcentaje_musculo, 1), num: true }, { t: 'grasa visceral', v: (m) => num(m.grasa_visceral), num: true }]}
             filas={h.evolucion} clave={(m) => m.fecha_hora} vacio="Sin mediciones." />
         </div>
       )}</Historial>}

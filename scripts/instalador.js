@@ -78,7 +78,21 @@ async function instalarPrueba(c, n, log) {
       total++;
     }
   }
-  log(`  · Citas de prueba para hoy y mañana: ${total}`);
+  // Un paciente nuevo por nutriólogo con cita hoy a las 12:30: sirve para practicar la primera consulta guiada
+  // (mediciones, expediente y protocolo). Se registró hoy y no tiene consultas, alergias, padecimientos ni protocolo.
+  const NUEVOS = [['Valeria', 'Montemayor', 'Garza', '1990-05-14', 'F'], ['Jorge', 'Cavazos', 'Leal', '1984-11-02', 'M'], ['Karla', 'Villarreal', 'Ríos', '1995-03-27', 'F'], ['Mónica', 'Treviño', 'Sada', '1988-08-09', 'F']];
+  let nuevos = 0;
+  for (const [i, nu] of nutris.entries()) {
+    const x = NUEVOS[i % NUEVOS.length]; const f = fecha(hoy);
+    const [ocupada] = await c.query(`SELECT 1 FROM cita WHERE id_usuario = ? AND fecha = ? AND hora = '12:30:00' AND estado IN ('pendiente','confirmada')`, [nu.id_usuario, f]);
+    if (ocupada.length) continue;
+    const [pa] = await c.query(`INSERT INTO paciente (nombre, apellido_paterno, apellido_materno, fecha_nacimiento, sexo, telefono, canal_captacion, fecha_registro)
+                                VALUES (?, ?, ?, ?, ?, ?, 'Recomendación', ?)`, [...x, `81 5${String(100 + i).padStart(3, '0')} 4${String(200 + i).padStart(3, '0')}`, f]);
+    const [r] = await c.query(`INSERT INTO cita (id_paciente, id_sucursal, id_usuario, fecha, hora, estado) VALUES (?, ?, ?, ?, '12:30:00', 'confirmada')`, [pa.insertId, nu.id_sucursal, nu.id_usuario, f]);
+    await c.query(`INSERT INTO recordatorio (id_cita, mensaje, estado, fecha_envio) VALUES (?, ?, 'enviado', ?)`, [r.insertId, `Hola ${x[0]}, te esperamos hoy a las 12:30 para tu primera consulta en CLIDEP.`, `${f} 09:00:00`]);
+    nuevos++;
+  }
+  log(`  · Citas de prueba para hoy y mañana: ${total}, más ${nuevos} de pacientes nuevos (primera consulta, hoy 12:30)`);
 }
 
 /**

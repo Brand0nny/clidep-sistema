@@ -61,7 +61,7 @@ export function Forma({ id, campos, inicial = {}, boton = 'Guardar', exito, onEn
   }
   return (
     <form onSubmit={enviar}>
-      <div className="datos">{campos.filter(Boolean).map((c, i) => <Dato key={c.k || c.t + i} c={c} valor={v[c.k]} cambiar={cambiar} deshabilitado={m.soloConsulta} />)}</div>
+      <div className="datos">{campos.filter(Boolean).map((c, i) => <Dato key={c.k || c.t + i} c={typeof c.v === 'function' ? { ...c, v: c.v(v) } : c} valor={v[c.k]} cambiar={cambiar} deshabilitado={m.soloConsulta} />)}</div>
       {extra}
       {nota && <p className="aclaracion">{nota}</p>}
       <div className="acciones">

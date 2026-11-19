@@ -40,11 +40,22 @@ jobs:
       - run: npm install
       - name: Crear las dos bases (clínica y prueba)
         run: node scripts/instalar.js -y
+      - name: Simular bases instaladas con la versión anterior (sin peso ni % de músculo)
+        run: |
+          for b in clidep clidep_prueba; do
+            mysql -h 127.0.0.1 -uroot -pclidep-ci -e "ALTER TABLE $b.medicion DROP CHECK ck_medicion_4, DROP CHECK ck_medicion_5, DROP COLUMN peso_kg, DROP COLUMN porcentaje_musculo"
+          done
       - name: Compilar y arrancar el servidor
         run: |
           node scripts/compilar.js
           node servidor/index.js > servidor.log 2>&1 &
           for i in $(seq 1 60); do curl -s localhost:3000/api/sesion -o /dev/null && break; sleep 1; done
+          cat servidor.log
+      - name: Revisar que el servidor actualizó las dos bases
+        run: |
+          for b in clidep clidep_prueba; do
+            mysql -h 127.0.0.1 -uroot -pclidep-ci -N -e "SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA='$b' AND TABLE_NAME='medicion' AND COLUMN_NAME IN ('peso_kg','porcentaje_musculo')" | grep -qx 2 || { echo "La base $b no se actualizó"; exit 1; }
+          done
       - name: Correr las pruebas
         run: node prueba/transacciones.js
       - name: Bitácora del servidor (si algo falló)

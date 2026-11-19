@@ -7,7 +7,7 @@ import { ProveedorToast, useDatos, useForm } from './ui.jsx';
 import { MODULOS, ROLES, visibles, soloConsulta } from './mapa.js';
 import { Ctx, NotaSistema } from './motor.jsx';
 import { Campana, Flecha, Auto, Llave, Salir, Sucursal, Celular, Abajo, Mas, Cerrar, Buscar } from './iconos.jsx';
-import { ATAJOS, CORTO, SIGUIENTES, anfitriones, claveAtajos } from './acciones.js';
+import { ATAJOS, AVANZA_SOLO, CORTO, PASOS_PRIMERA, SIGUIENTES, anfitriones, claveAtajos, esPrimera } from './acciones.js';
 import { APP_MOVIL } from './mapa.js';
 import NUCLEO from './modulos/nucleo.jsx';
 import RECEPCION from './modulos/recepcion.jsx';
@@ -327,7 +327,11 @@ function Panel({ panel, ctx, modulo, cerrar, abrir, usuario }) {
   const sm = sd && sd.submenus.find((y) => y.id === panel.id);
   const [hecho, setHecho] = useState(false);
   // «Continuar con…»: los pasos que suelen seguir, si el usuario puede verlos y capturar en ellos.
-  const siguientes = (SIGUIENTES[panel.clave + '/' + panel.id] || []).map(([c, id]) => {
+  const llave = panel.clave + '/' + panel.id;
+  const sig = SIGUIENTES[llave];
+  const primera = esPrimera(ctx.sel);
+  const pasos = primera && PASOS_PRIMERA.some((p) => p.en.includes(llave)) ? PASOS_PRIMERA : null;
+  const siguientes = ((typeof sig === 'function' ? sig(ctx.sel) : sig) || []).map(([c, id]) => {
     const d = modulo.submodulos.find((x) => x.clave === c);
     const y = d && d.submenus.find((z) => z.id === id);
     return y && !soloConsulta(usuario, c) ? { clave: c, id, t: y.t } : null;
@@ -340,17 +344,25 @@ function Panel({ panel, ctx, modulo, cerrar, abrir, usuario }) {
   if (!sm) return null;
   const tabla = PANTALLAS[modulo.id];
   const P = (tabla[sd.clave] && tabla[sd.clave][sm.id]) || (sd.tipo && tabla.catalogo_tipo && tabla.catalogo_tipo[sm.id]) || null;
-  const ctx2 = { ...ctx, sub: sd, menu: sm, soloConsulta: soloConsulta(usuario, sd.clave), accionesFila: null, enPanel: true, alTerminar: panel.seguir ? null : siguientes.length ? () => setHecho(true) : cerrar };
+  const ctx2 = { ...ctx, sub: sd, menu: sm, soloConsulta: soloConsulta(usuario, sd.clave), accionesFila: null, enPanel: true, alTerminar: panel.seguir ? null : AVANZA_SOLO.has(llave) && siguientes.length ? () => abrir({ clave: siguientes[0].clave, id: siguientes[0].id }) : siguientes.length ? () => setHecho(true) : cerrar };
   return (
     <div className="velo velo-panel" onMouseDown={cerrar}>
       <aside className="panel" role="dialog" aria-label={sm.t} onMouseDown={(e) => e.stopPropagation()}>
         <header className="panel-cab">
           <div>
-            <p className="panel-ruta">{modulo.t} / {sd.t}</p>
+            <p className="panel-ruta">{pasos ? `Primera consulta de ${[(ctx.sel.cita || ctx.sel.paciente || {}).nombre, (ctx.sel.cita || ctx.sel.paciente || {}).apellido_paterno].filter(Boolean).join(' ')}` : `${modulo.t} / ${sd.t}`}</p>
             <h2>{sm.t}</h2>
           </div>
           <button className="icono-fila" onClick={cerrar} aria-label="Cerrar" autoFocus><Cerrar tam={20} /></button>
         </header>
+        {pasos && (
+          <ol className="pasos-consulta" aria-label="Primera consulta">
+            {pasos.map((p, i) => {
+              const actual = p.en.includes(llave);
+              return <li key={p.t} className={actual ? 'actual' : ''}><button onClick={() => !actual && abrir({ clave: p.abre[0], id: p.abre[1] })} aria-current={actual ? 'step' : undefined}><span>{i + 1}</span>{p.t}</button></li>;
+            })}
+          </ol>
+        )}
         <div className="panel-cuerpo">
           <Ctx.Provider value={ctx2}>{P ? <P key={sd.clave + sm.id} /> : null}</Ctx.Provider>
         </div>

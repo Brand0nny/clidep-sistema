@@ -196,7 +196,18 @@ Para la relación semanal usa `dim_fecha[semana_inicio]` en el eje. Después de 
 5. **Coordinadora** · Inventario › Conteo semanal › *Cierre del sábado*: fila › **Diferencias** → Ajustes y aprobación › fila › **Revisar** (aprobar o rechazar) → Solicitudes de mercancía › fila › **Revisar** (confirmar). En la App, la nutrióloga captura la entrega y la coordinadora la valida en Compras › Recepción de mercancía › fila › **Revisar**.
 6. **Dashboard** · Inventario › Dashboard › *Indicadores para el propietario*: «N movimientos sin cargar» → *Actualizar ahora (ETL)* → los indicadores reflejan la operación. En Power BI, Actualizar.
 
+
 ## 9. Notas
+
+**Mediciones de la consulta.** El nutriólogo registra peso, estatura, % de grasa, % de músculo y grasa visceral (los datos de la báscula de
+bioimpedancia; peso y % de músculo venían del borrador de interfaces). El IMC es derivado: el sistema lo calcula con peso y estatura y muestra
+su clasificación de la OMS; no se guarda. Si el paciente ya tiene una medición anterior, la estatura se llena sola. Al iniciar, el servidor
+agrega las columnas nuevas a las bases instaladas con una versión anterior (`servidor/actualizar-esquema.js`), sin tocar sus datos.
+
+**Primera consulta guiada.** Cuando el paciente no tiene consultas anteriores, la fila dice «Primera consulta» y, al abrirla, el panel pasa
+directo a las mediciones y muestra los pasos 1 Mediciones, 2 Expediente (alergias, padecimientos, tipo de sangre), 3 Protocolo y
+4 Dosis y cierre. La base de prueba trae un paciente nuevo por nutriólogo con cita hoy a las 12:30 para practicarla.
+
 
 - Las fotos (evidencia de la entrega y fotos del conteo) se guardan en `datos/fotos/` (con el .exe, en `%APPDATA%\Sistema CLIDEP\fotos`, o en `DIR_FOTOS`); la base solo guarda la dirección.
 - *Exportar a PDF o Excel*: Excel descarga un `.xlsx` real (resumen y movimientos); PDF abre la impresión del sistema (Guardar como PDF).

@@ -78,9 +78,12 @@ const H = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${Str
   ok(r.j.some((x) => x.id_cita === id_cita), 'la cita aparece en las citas del día del nutriólogo');
   r = await api(nut, 'POST', '/nutriologos/consultas', { id_cita });
   const id_consulta = r.j.id_consulta; ok(!!id_consulta, 'abre la consulta');
-  r = await api(nut, 'PUT', '/nutriologos/consultas/' + id_consulta, { grasa_visceral: 11, estatura_cm: 162, porcentaje_grasa: 34.2, notas: 'Prueba' });
-  ok(r.s === 200, 'registra mediciones');
+  r = await api(nut, 'PUT', '/nutriologos/consultas/' + id_consulta, { peso_kg: 500, estatura_cm: 162 });
+  ok(r.s === 400 && /Peso/.test(r.j.error || ''), 'un peso imposible se rechaza con un mensaje claro: ' + r.j.error);
+  r = await api(nut, 'PUT', '/nutriologos/consultas/' + id_consulta, { peso_kg: 80, estatura_cm: 162, porcentaje_grasa: 34.2, porcentaje_musculo: 26.5, grasa_visceral: 11, notas: 'Prueba' });
+  ok(r.s === 200, 'registra mediciones (peso, estatura, % de grasa, % de músculo y grasa visceral)');
   r = await api(nut, 'GET', '/nutriologos/consultas/' + id_consulta);
+  ok(r.j.medicion && Number(r.j.medicion.porcentaje_musculo) === 26.5 && Math.abs(Number(r.j.medicion.imc) - 30.5) < 0.05, 'guarda el % de músculo y calcula el IMC (80 kg, 1.62 m → 30.5): ' + (r.j.medicion && r.j.medicion.imc));
   const pr = r.j.protocolo; ok(!!pr, 'trae el protocolo vigente: ' + (pr && pr.producto));
   const antes = await stock(2, pr.id_producto);
   const ins = [];

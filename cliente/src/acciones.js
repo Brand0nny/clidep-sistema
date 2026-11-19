@@ -119,11 +119,28 @@ export const ATAJOS = {
 // Aparecen abajo del panel («Continuar con…»); si el submenú guarda algo, el panel no se cierra y los resalta.
 const NC = 'nutriologos.consulta_y_mediciones';
 const NA = 'nutriologos.aplicacion_de_inyectables';
+const NE = 'nutriologos.expediente_clinico';
+const NP = 'nutriologos.protocolos_y_dosis';
+// Primera consulta del paciente (no tiene consultas antes de esta cita): el sistema la guía paso a paso.
+export const esPrimera = (sel = {}) => [sel.cita, sel.consulta, sel.paciente].some((x) => x && Number(x.primera) === 1);
+export const PASOS_PRIMERA = [
+  { t: 'Mediciones', abre: [NC, 'registrar_mediciones'], en: [NC + '/registrar_mediciones', NC + '/modificar_mediciones'] },
+  { t: 'Expediente', abre: [NE, 'consultar_expediente'], en: [NE + '/consultar_expediente', NE + '/alergias', NE + '/padecimientos', NE + '/sangre'] },
+  { t: 'Protocolo', abre: [NP, 'asignar_protocolo'], en: [NP + '/asignar_protocolo'] },
+  { t: 'Dosis y cierre', abre: [NA, 'aplicar_dosis'], en: [NA + '/aplicar_dosis', NC + '/cerrar_consulta'] },
+];
+// Al guardar estos submenús el panel pasa solo al siguiente paso (abrir la consulta → tomar las mediciones).
+export const AVANZA_SOLO = new Set([NC + '/abrir_consulta']);
 export const SIGUIENTES = {
   'recepcion.pacientes/alta_paciente': [['recepcion.agenda_de_citas', 'agendar']],
   'recepcion.recordatorios_y_recuperacion/enviar_whatsapp': [['recepcion.recordatorios_y_recuperacion', 'confirmar_envio']],
   [NC + '/abrir_consulta']: [[NC, 'registrar_mediciones']],
-  [NC + '/registrar_mediciones']: [[NC, 'comparar'], [NA, 'aplicar_dosis'], [NC, 'cerrar_consulta']],
+  [NC + '/registrar_mediciones']: (sel) => (esPrimera(sel) ? [[NE, 'consultar_expediente'], [NP, 'asignar_protocolo'], [NC, 'cerrar_consulta']] : [[NC, 'comparar'], [NA, 'aplicar_dosis'], [NC, 'cerrar_consulta']]),
+  [NE + '/consultar_expediente']: (sel) => (esPrimera(sel) ? [[NE, 'alergias'], [NE, 'padecimientos'], [NE, 'sangre'], [NP, 'asignar_protocolo']] : []),
+  [NE + '/alergias']: (sel) => (esPrimera(sel) ? [[NE, 'padecimientos'], [NE, 'sangre'], [NP, 'asignar_protocolo']] : []),
+  [NE + '/padecimientos']: (sel) => (esPrimera(sel) ? [[NE, 'sangre'], [NE, 'alergias'], [NP, 'asignar_protocolo']] : []),
+  [NE + '/sangre']: (sel) => (esPrimera(sel) ? [[NP, 'asignar_protocolo'], [NE, 'alergias'], [NE, 'padecimientos']] : []),
+  [NP + '/asignar_protocolo']: (sel) => (esPrimera(sel) ? [[NA, 'aplicar_dosis'], [NC, 'cerrar_consulta']] : []),
   [NC + '/comparar']: [[NA, 'aplicar_dosis'], [NC, 'modificar_mediciones'], [NC, 'cerrar_consulta']],
   [NC + '/modificar_mediciones']: [[NC, 'comparar'], [NC, 'cerrar_consulta']],
   [NA + '/aplicar_dosis']: [[NC, 'cerrar_consulta']],
@@ -162,7 +179,7 @@ export function anfitriones(mods) {
 // Texto corto del botón directo de una fila.
 export const CORTO = {
   agendar: 'Agendar cita', confirmar_cita: 'Confirmar', enviar_whatsapp: 'WhatsApp', registrar_intento: 'Registrar intento',
-  abrir_consulta: 'Abrir consulta', registrar_mediciones: 'Mediciones', modificar_usuario: 'Editar', modificar_sucursal: 'Editar',
+  abrir_consulta: 'Abrir consulta', registrar_mediciones: 'Tomar mediciones', modificar_usuario: 'Editar', modificar_sucursal: 'Editar',
   modificar_parametro: 'Editar', permisos_rol: 'Ver permisos', modificar_ap: 'Editar', modificar_equivalencia: 'Editar', presentaciones: 'Presentaciones',
   modificar: 'Editar', modificar_niveles: 'Editar niveles', modificar_lote: 'Editar', diferencias_conteo: 'Diferencias', aprobar_ajuste: 'Revisar',
   confirmar_solicitud: 'Revisar', validar_recepcion: 'Revisar',

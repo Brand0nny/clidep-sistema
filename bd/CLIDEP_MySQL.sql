@@ -257,20 +257,24 @@ CREATE TABLE consulta (
 ) ENGINE=InnoDB COMMENT='1:0..1 con Cita. Mientras está abierta se pueden corregir notas y mediciones; cerrada ya no';
 
 -- NUTRIÓLOGOS · D3 · medicion
--- Entidad débil, a lo más una por consulta
+-- Entidad débil, a lo más una por consulta. IMC derivado (no se guarda)
 CREATE TABLE medicion (
   id_medicion INT UNSIGNED NOT NULL AUTO_INCREMENT,
   id_consulta INT UNSIGNED NOT NULL,
   grasa_visceral TINYINT UNSIGNED NULL,
   estatura_cm DECIMAL(5,1) NULL,
   porcentaje_grasa DECIMAL(4,1) NULL,
+  peso_kg DECIMAL(5,1) NULL,
+  porcentaje_musculo DECIMAL(4,1) NULL,
   PRIMARY KEY (id_medicion),
   CONSTRAINT uq_medicion_consulta UNIQUE (id_consulta),
   CONSTRAINT fk_medicion_consulta FOREIGN KEY (id_consulta) REFERENCES consulta (id_consulta) ON DELETE CASCADE,
   CONSTRAINT ck_medicion_1 CHECK (grasa_visceral IS NULL OR grasa_visceral BETWEEN 1 AND 59),
   CONSTRAINT ck_medicion_2 CHECK (estatura_cm IS NULL OR estatura_cm BETWEEN 50 AND 250),
-  CONSTRAINT ck_medicion_3 CHECK (porcentaje_grasa IS NULL OR porcentaje_grasa BETWEEN 0 AND 100)
-) ENGINE=InnoDB COMMENT='Entidad débil, a lo más una por consulta';
+  CONSTRAINT ck_medicion_3 CHECK (porcentaje_grasa IS NULL OR porcentaje_grasa BETWEEN 0 AND 100),
+  CONSTRAINT ck_medicion_4 CHECK (peso_kg IS NULL OR peso_kg BETWEEN 20 AND 350),
+  CONSTRAINT ck_medicion_5 CHECK (porcentaje_musculo IS NULL OR porcentaje_musculo BETWEEN 0 AND 100)
+) ENGINE=InnoDB COMMENT='Entidad débil, a lo más una por consulta. Peso y % de músculo vienen del borrador de interfaces (báscula de bioimpedancia); el IMC es derivado: peso_kg / (estatura_cm/100)^2, no se guarda';
 
 -- INVENTARIO · D4 · producto
 -- Especialización disjunta y total implementada en una sola tabla: el discriminante tipo_producto decide qué columnas van llenas. Servicios, sabor, tipo, color, tipo de insumo y tipo de báscula son abiertos (la coordinadora escribe el valor del producto nuevo); solo envase es lista fija porque define la unidad base. numero_serie: por confirmar

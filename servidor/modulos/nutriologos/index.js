@@ -25,7 +25,9 @@ api.get('/citas-del-dia', CON, r(async (req) => {
   const filtro = req.usuario.rol === 'nutriologo' ? 'c.id_usuario = ?' : 'c.id_sucursal = ?';
   const val = req.usuario.rol === 'nutriologo' ? req.usuario.id_usuario : Number(req.query.id_sucursal || 1);
   return q(`SELECT c.id_cita, c.hora, c.estado, c.id_paciente, p.nombre, p.apellido_paterno, p.apellido_materno, v.tipo_paciente,
-                   co.id_consulta, co.estado AS estado_consulta, u.nombre_completo AS nutriologo
+                   co.id_consulta, co.estado AS estado_consulta, u.nombre_completo AS nutriologo,
+                   NOT EXISTS (SELECT 1 FROM consulta co3 JOIN cita c3 ON c3.id_cita = co3.id_cita
+                                WHERE c3.id_paciente = c.id_paciente AND (c3.fecha < c.fecha OR (c3.fecha = c.fecha AND c3.hora < c.hora))) AS primera
               FROM cita c JOIN paciente p ON p.id_paciente = c.id_paciente JOIN v_tipo_paciente v ON v.id_paciente = p.id_paciente
               JOIN usuario u ON u.id_usuario = c.id_usuario LEFT JOIN consulta co ON co.id_cita = c.id_cita
              WHERE ${filtro} AND c.fecha = ? AND c.estado <> 'cancelada' ORDER BY c.hora`, [val, fecha]);
@@ -70,8 +72,8 @@ async function conConsumibles(c, exp) {
 api.get('/consultas/:id', CON, r(async (req) => transaccion('Consultar expediente clínico', req.usuario, async (c) => {
   const co = await c.uno(`SELECT co.*, c.id_paciente, c.id_sucursal, c.hora, c.fecha, c.id_usuario FROM consulta co JOIN cita c ON c.id_cita = co.id_cita WHERE co.id_consulta = ?`, [req.params.id]);
   if (!co) throw new ErrorNegocio('Consulta inexistente.', 404);
-  const medicion = await c.uno('SELECT * FROM medicion WHERE id_consulta = ?', [co.id_consulta]);
-  const anterior = await c.uno(`SELECT m.*, co2.fecha_hora FROM medicion m JOIN consulta co2 ON co2.id_consulta = m.id_consulta JOIN cita c2 ON c2.id_cita = co2.id_cita
+  const medicion = await c.uno(`SELECT m.*, ${IMC('m')} AS imc FROM medicion m WHERE m.id_consulta = ?`, [co.id_consulta]);
+  const anterior = await c.uno(`SELECT m.*, ${IMC('m')} AS imc, co2.fecha_hora FROM medicion m JOIN consulta co2 ON co2.id_consulta = m.id_consulta JOIN cita c2 ON c2.id_cita = co2.id_cita
                                  WHERE c2.id_paciente = ? AND co2.id_consulta <> ? AND co2.fecha_hora < ? ORDER BY co2.fecha_hora DESC LIMIT 1`, [co.id_paciente, co.id_consulta, co.fecha_hora]);
   const aplicacion = await c.uno(`SELECT a.*, p.nombre AS producto FROM aplicacion_inyectable a JOIN protocolo pr ON pr.id_protocolo = a.id_protocolo
                                    JOIN equivalencia_dosis e ON e.id_equivalencia = pr.id_equivalencia JOIN producto p ON p.id_producto = e.id_producto WHERE a.id_consulta = ?`, [co.id_consulta]);
@@ -79,14 +81,25 @@ api.get('/consultas/:id', CON, r(async (req) => transaccion('Consultar expedient
   return { consulta: co, medicion, anterior, aplicacion, ...(await conConsumibles(c, await expediente(c, co.id_paciente))) };
 })));
 
+// Mediciones de la consulta. Peso y % de músculo salen de la báscula de bioimpedancia; el IMC no se guarda: se calcula.
+const RANGOS = {
+  peso_kg: [20, 350, 'Peso (kg)'], estatura_cm: [50, 250, 'Estatura (cm)'], porcentaje_grasa: [0, 100, '% de grasa'],
+  porcentaje_musculo: [0, 100, '% de músculo'], grasa_visceral: [1, 59, 'Grasa visceral'],
+};
+const IMC = (m) => `ROUND(${m}.peso_kg * 10000.0 / (${m}.estatura_cm * ${m}.estatura_cm), 1)`;
 api.put('/consultas/:id', CON, r(async (req) => {
-  const d = limpiar(req.body, ['notas', 'grasa_visceral', 'estatura_cm', 'porcentaje_grasa']);
+  const d = limpiar(req.body, ['notas', ...Object.keys(RANGOS)]);
+  for (const [k, [min, max, nombre]] of Object.entries(RANGOS)) {
+    if (d[k] === undefined || d[k] === null || d[k] === '') continue;
+    const n = Number(d[k]);
+    if (!Number.isFinite(n) || n < min || n > max) throw new ErrorNegocio(`${nombre}: escribe un valor entre ${min} y ${max}.`);
+  }
   return transaccion('Registrar mediciones y notas', req.usuario, async (c) => {
     const co = await c.uno('SELECT co.estado, c.id_paciente FROM consulta co JOIN cita c ON c.id_cita = co.id_cita WHERE co.id_consulta = ? FOR UPDATE', [req.params.id]);
     if (!co) throw new ErrorNegocio('Consulta inexistente.', 404);
     if (co.estado !== 'abierta') throw new ErrorNegocio('La consulta está cerrada: ya no se corrige.', 409);
     if ('notas' in d) await c.q('UPDATE consulta SET notas = ? WHERE id_consulta = ?', [d.notas, req.params.id]);
-    const med = ['grasa_visceral', 'estatura_cm', 'porcentaje_grasa'].filter((k) => k in d);
+    const med = Object.keys(RANGOS).filter((k) => k in d);
     if (med.length) {
       const m = await c.uno('SELECT id_medicion FROM medicion WHERE id_consulta = ?', [req.params.id]);
       if (m) await c.q(`UPDATE medicion SET ${med.map((k) => k + ' = ?').join(', ')} WHERE id_medicion = ?`, [...med.map((k) => d[k]), m.id_medicion]);
@@ -277,7 +290,7 @@ api.get('/protocolos/vigente/:id_paciente', permiso('nutriologos.protocolos_y_do
 api.get('/historial/:id', HIS, r(async (req) => transaccion('Consultar historial del paciente', req.usuario, async (c) => {
   await bitacora(c, req, req.params.id, 'consulta');
   return {
-    evolucion: await c.q(`SELECT co.fecha_hora, m.grasa_visceral, m.estatura_cm, m.porcentaje_grasa FROM medicion m JOIN consulta co ON co.id_consulta = m.id_consulta
+    evolucion: await c.q(`SELECT co.fecha_hora, m.peso_kg, ${IMC('m')} AS imc, m.porcentaje_grasa, m.porcentaje_musculo, m.grasa_visceral, m.estatura_cm FROM medicion m JOIN consulta co ON co.id_consulta = m.id_consulta
                            JOIN cita c ON c.id_cita = co.id_cita WHERE c.id_paciente = ? ORDER BY co.fecha_hora`, [req.params.id]),
     protocolos: await c.q(`SELECT pr.id_protocolo, pr.fecha_inicio, pr.estado, e.dosis_mg, e.unidades_consumidas, p.nombre AS producto, p.unidad_base
                              FROM protocolo pr JOIN equivalencia_dosis e ON e.id_equivalencia = pr.id_equivalencia JOIN producto p ON p.id_producto = e.id_producto

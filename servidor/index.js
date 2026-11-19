@@ -12,6 +12,7 @@ const appMovil = require('./modulos/app_movil');
 const demo = require('./demo');
 const etl = require('./etl/etl');
 const { pool, conBase, hayPrueba } = require('./bd');
+const { actualizarEsquema } = require('./actualizar-esquema');
 
 const app = express();
 // La App móvil instalada (APK) llama a la API desde otro origen: se permite con el token en el encabezado (sin cookies).
@@ -74,6 +75,10 @@ async function iniciar() {
   for (const ip of ips) console.log(`    En la red   http://${ip}:${PUERTO}   (dirección para la App móvil del celular)`);
   console.log(`    Base de prueba: ${prueba ? 'instalada' : 'no instalada'}\n`);
   const bases = prueba ? ['operacion', 'prueba'] : ['operacion'];
+  for (const b of bases) {
+    try { const h = await actualizarEsquema(b); if (h.length) console.log(`  Base ${b === 'prueba' ? 'de prueba' : 'de la clínica'} actualizada: ${h.join(', ')}`); }
+    catch (e) { console.error(`  No se pudo actualizar la base ${b === 'prueba' ? 'de prueba' : 'de la clínica'}: ${e.message}`); }
+  }
   etl.programar(Number(process.env.ETL_MINUTOS ?? 5), bases);
   for (const b of bases) conBase(b, () => etl.ejecutar('inicio')).then((r) => console.log(`  ETL inicial (${b === 'prueba' ? 'prueba' : 'operación'}): ${r.estado}${r.cargadas ? ` (${r.cargadas} filas)` : r.error ? ' — ' + r.error : ''}`));
   return PUERTO;
