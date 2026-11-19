@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'">
+<title>Sistema CLIDEP · Configuración</title>
+<style>
+  :root { --berenjena: #241539; --marca: #6E44A8; --marca-profundo: #3B1F66; --lila: #EEE7F8; --fondo: #F5F4F8; --superficie: #fff; --linea: #E7E3EE; --tinta: #1B1526; --tinta-2: #5D5570; --tinta-3: #8C849C; --rojo: #B42318; --rojo-claro: #FEECEB; --verde: #11714B; --verde-claro: #E6F4EC; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.5 'Instrument Sans', Inter, 'Segoe UI', system-ui, sans-serif; color: var(--tinta); background: var(--fondo); }
+  header { display: flex; align-items: center; gap: 12px; padding: 18px 28px; background: var(--berenjena); color: #fff; }
+  header i { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 9px; background: var(--lila); color: var(--marca-profundo); font-style: normal; font-weight: 700; }
+  header b { font-size: 17px; letter-spacing: .02em; }
+  header span { margin-left: auto; font-size: 13px; opacity: .75; }
+  main { max-width: 640px; margin: 0 auto; padding: 28px 28px 40px; }
+  h1 { margin: 0 0 6px; font-size: 24px; font-weight: 600; letter-spacing: -.01em; }
+  p.sub { margin: 0 0 22px; color: var(--tinta-2); }
+  .modos { display: grid; gap: 12px; }
+  .modo { display: flex; flex-direction: column; gap: 4px; padding: 18px 20px; border: 1px solid var(--linea); border-radius: 14px; background: var(--superficie); text-align: left; font: inherit; cursor: pointer; }
+  .modo:hover { border-color: var(--marca); }
+  .modo b { font-size: 16px; }
+  .modo span { color: var(--tinta-2); font-size: 14px; }
+  .tarjeta { padding: 20px; border: 1px solid var(--linea); border-radius: 14px; background: var(--superficie); margin-bottom: 16px; }
+  .tarjeta h2 { margin: 0 0 12px; font-size: 16px; }
+  .rejilla { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 14px; }
+  label { display: flex; flex-direction: column; gap: 5px; font-size: 13px; font-weight: 600; color: var(--tinta-2); }
+  label.ancho { grid-column: 1 / -1; }
+  input[type=text], input[type=password], input[type=email], input[type=number], input[type=url] { min-height: 40px; padding: 8px 11px; border: 1px solid #D2CBDE; border-radius: 9px; font: inherit; color: var(--tinta); background: #fff; }
+  input:focus { outline: 2px solid var(--marca); outline-offset: 1px; }
+  .casilla { flex-direction: row; align-items: flex-start; gap: 9px; font-weight: 500; color: var(--tinta); font-size: 14px; }
+  .casilla input { margin-top: 3px; }
+  .acciones { display: flex; gap: 10px; justify-content: flex-end; margin-top: 18px; }
+  button.btn { min-height: 40px; padding: 8px 18px; border: 1px solid #D2CBDE; border-radius: 9px; background: #fff; font: inherit; font-weight: 600; cursor: pointer; }
+  button.prim { border-color: var(--marca); background: var(--marca); color: #fff; }
+  button:disabled { opacity: .55; cursor: default; }
+  .aviso { margin: 12px 0 0; padding: 10px 12px; border-radius: 9px; font-size: 14px; font-weight: 600; }
+  .aviso.mal { background: var(--rojo-claro); color: var(--rojo); }
+  .aviso.bien { background: var(--verde-claro); color: var(--verde); }
+  .nota { margin: 8px 0 0; font-size: 13px; color: var(--tinta-3); }
+  pre { max-height: 180px; overflow: auto; margin: 12px 0 0; padding: 12px; border-radius: 9px; background: var(--fondo); font: 12.5px/1.6 'IBM Plex Mono', Consolas, monospace; white-space: pre-wrap; }
+  .oculto { display: none !important; }
+  a.volver { display: inline-block; margin-bottom: 14px; color: var(--marca); font-weight: 600; text-decoration: none; cursor: pointer; }
+</style>
+</head>
+<body>
+<header><i>C</i><b>CLIDEP</b><span>Configuración</span></header>
+<main>
+  <!-- Paso 1: cómo trabajará esta computadora -->
+  <section id="paso-modo">
+    <h1>¿Cómo trabajará esta computadora?</h1>
+    <p class="sub">Solo se pregunta una vez. Después se cambia en Sistema › Configuración de conexión.</p>
+    <div class="modos">
+      <button class="modo" data-modo="servidor"><b>Esta computadora es el servidor</b><span>Guarda los datos de la clínica en el MySQL de esta computadora. Las demás computadoras y la App móvil se conectan a ella. Elige esta opción en una sola computadora.</span></button>
+      <button class="modo" data-modo="cliente"><b>Conectarse a un servidor</b><span>Usa el sistema que ya funciona en otra computadora de la clínica o en un servidor en la nube.</span></button>
+    </div>
+  </section>
+
+  <!-- Servidor -->
+  <section id="paso-servidor" class="oculto">
+    <a class="volver" data-volver>‹ Volver</a>
+    <h1>Servidor en esta computadora</h1>
+    <p class="sub">Necesitas MySQL 8 instalado y encendido en esta computadora.</p>
+    <div class="tarjeta">
+      <h2>Conexión a MySQL</h2>
+      <div class="rejilla">
+        <label>Dirección<input id="host" type="text" value="localhost"></label>
+        <label>Puerto<input id="port" type="number" value="3306"></label>
+        <label>Usuario<input id="user" type="text" value="root"></label>
+        <label>Contraseña<input id="password" type="password"></label>
+      </div>
+      <div class="acciones"><button class="btn" id="probar-mysql">Probar conexión</button></div>
+      <p id="mysql-res" class="aviso oculto"></p>
+    </div>
+    <div id="bloque-instalar" class="oculto">
+      <div class="tarjeta" id="bloque-admin">
+        <h2>Cuenta del administrador</h2>
+        <p class="nota" style="margin:-6px 0 12px">Con esta cuenta (rol Dirección) se dan de alta las sucursales y los usuarios de la clínica.</p>
+        <div class="rejilla">
+          <label class="ancho">Nombre<input id="adm-nombre" type="text" placeholder="Nombre del propietario"></label>
+          <label class="ancho">Correo<input id="adm-correo" type="email" placeholder="correo@clidep.mx"></label>
+          <label>Contraseña (mínimo 8)<input id="adm-pass" type="password"></label>
+          <label>Repite la contraseña<input id="adm-pass2" type="password"></label>
+        </div>
+      </div>
+      <div class="tarjeta">
+        <h2>Base de prueba y puerto</h2>
+        <label class="casilla"><input id="prueba" type="checkbox" checked><span id="prueba-txt">Instalar la base de prueba: datos ficticios para practicar y hacer demostraciones, separada de los datos reales.</span></label>
+        <div class="rejilla" style="margin-top:14px">
+          <label>Puerto del sistema<input id="puerto" type="number" value="3000"></label>
+        </div>
+        <p class="nota">Las demás computadoras y la App móvil usan este puerto. Si Windows pregunta por el firewall, permite el acceso en redes privadas.</p>
+      </div>
+      <div class="acciones"><button class="btn prim" id="instalar">Instalar y abrir el sistema</button></div>
+      <p id="instalar-res" class="aviso oculto"></p>
+      <pre id="avance" class="oculto"></pre>
+    </div>
+  </section>
+
+  <!-- Cliente -->
+  <section id="paso-cliente" class="oculto">
+    <a class="volver" data-volver>‹ Volver</a>
+    <h1>Conectarse a un servidor</h1>
+    <p class="sub">En la computadora que es el servidor, la dirección aparece en Ayuda › Dirección para la App móvil y otras computadoras.</p>
+    <div class="tarjeta">
+      <label>Dirección del servidor<input id="url" type="url" placeholder="http://192.168.1.50:3000"></label>
+      <p id="cliente-res" class="aviso oculto"></p>
+    </div>
+    <div class="acciones"><button class="btn" id="probar-servidor">Probar</button><button class="btn prim" id="guardar-cliente" disabled>Guardar y abrir el sistema</button></div>
+  </section>
+</main>
+<script>
+  const $ = (id) => document.getElementById(id);
+  const mostrar = (id) => ['paso-modo', 'paso-servidor', 'paso-cliente'].forEach((x) => $(x).classList.toggle('oculto', x !== id));
+  const aviso = (el, txt, bien) => { el.textContent = txt; el.className = 'aviso ' + (bien ? 'bien' : 'mal'); };
+  const conexion = () => ({ host: $('host').value.trim(), port: $('port').value, user: $('user').value.trim(), password: $('password').value });
+  let estado = null;
+
+  document.querySelectorAll('[data-modo]').forEach((b) => b.onclick = () => mostrar('paso-' + b.dataset.modo));
+  document.querySelectorAll('[data-volver]').forEach((b) => b.onclick = () => mostrar('paso-modo'));
+
+  // Configuración anterior (al cambiarla desde el menú).
+  window.clidep.leer().then((c) => {
+    if (!c) return;
+    if (c.conexion) { $('host').value = c.conexion.host; $('port').value = c.conexion.port; $('user').value = c.conexion.user; $('password').value = c.conexion.password; }
+    if (c.puerto) $('puerto').value = c.puerto;
+    if (c.url) $('url').value = c.url;
+  });
+
+  $('probar-mysql').onclick = async () => {
+    $('probar-mysql').disabled = true;
+    const r = await window.clidep.probarMysql(conexion());
+    $('probar-mysql').disabled = false;
+    if (!r.ok) { aviso($('mysql-res'), r.error); $('bloque-instalar').classList.add('oculto'); return; }
+    estado = r;
+    aviso($('mysql-res'), `Conectado a MySQL ${r.version}. ` + (r.operacion ? 'La base de la clínica ya existe y se conserva.' : 'Se creará la base de la clínica.'), true);
+    $('bloque-admin').classList.toggle('oculto', r.operacion);
+    $('prueba').checked = !r.prueba;
+    $('prueba-txt').textContent = r.prueba ? 'Volver a crear la base de prueba (se borran los datos ficticios que se hayan capturado en ella).' : 'Instalar la base de prueba: datos ficticios para practicar y hacer demostraciones, separada de los datos reales.';
+    $('bloque-instalar').classList.remove('oculto');
+  };
+
+  window.clidep.alAvanzar((t) => { $('avance').classList.remove('oculto'); $('avance').textContent += t + '\n'; $('avance').scrollTop = 1e6; });
+
+  $('instalar').onclick = async () => {
+    const res = $('instalar-res');
+    let admin = null;
+    if (!estado.operacion) {
+      admin = { nombre: $('adm-nombre').value.trim() || 'Administrador', correo: $('adm-correo').value.trim(), contrasena: $('adm-pass').value };
+      if (!/^\S+@\S+\.\S+$/.test(admin.correo)) return aviso(res, 'Escribe un correo válido para el administrador.');
+      if (admin.contrasena.length < 8) return aviso(res, 'La contraseña del administrador debe tener al menos 8 caracteres.');
+      if (admin.contrasena !== $('adm-pass2').value) return aviso(res, 'Las contraseñas no coinciden.');
+    }
+    $('instalar').disabled = true; res.className = 'aviso oculto'; $('avance').textContent = '';
+    const r = await window.clidep.instalar({ conexion: conexion(), admin, prueba: $('prueba').checked });
+    if (!r.ok) { $('instalar').disabled = false; return aviso(res, 'No se pudo instalar: ' + r.error); }
+    aviso(res, 'Listo. Abriendo el sistema…', true);
+    await window.clidep.guardar({ modo: 'servidor', conexion: conexion(), puerto: $('puerto').value });
+  };
+
+  let urlProbada = null;
+  $('url').oninput = () => { $('guardar-cliente').disabled = true; urlProbada = null; };
+  $('probar-servidor').onclick = async () => {
+    const r = await window.clidep.probarServidor($('url').value);
+    if (!r.ok) return aviso($('cliente-res'), r.error);
+    urlProbada = r.url; $('url').value = r.url;
+    aviso($('cliente-res'), 'Servidor encontrado.', true);
+    $('guardar-cliente').disabled = false;
+  };
+  $('guardar-cliente').onclick = () => urlProbada && window.clidep.guardar({ modo: 'cliente', url: urlProbada });
+</script>
+</body>
+</html>

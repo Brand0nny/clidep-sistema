@@ -1,0 +1,7 @@
+node_modules/
+cliente/dist/
+datos/fotos/*
+!datos/fotos/.gitkeep
+.env
+instaladores/
+movil-android/

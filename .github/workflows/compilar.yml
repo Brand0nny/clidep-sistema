@@ -1,0 +1,101 @@
+# Compila el instalador de Windows (.exe) y la App móvil (.apk) del Sistema CLIDEP,
+# y corre las pruebas del sistema contra un MySQL 8 real.
+# Se ejecuta en cada push a main y a mano desde la pestaña Actions › «Compilar CLIDEP» › Run workflow.
+# Los archivos quedan en la página de la ejecución, sección «Artifacts».
+name: Compilar CLIDEP
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  pruebas:
+    name: Pruebas del sistema (MySQL 8)
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: clidep-ci
+        ports: ['3306:3306']
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -pclidep-ci"
+          --health-interval=5s --health-timeout=5s --health-retries=20
+    env:
+      DB_HOST: 127.0.0.1
+      DB_PORT: '3306'
+      DB_USER: root
+      DB_PASSWORD: clidep-ci
+      PORT: '3000'
+      JWT_SECRETO: solo-para-las-pruebas-de-github
+      ADMIN_CORREO: admin@clidep.mx
+      ADMIN_CONTRASENA: AdminClidep2026
+      URL_PRUEBA: http://localhost:3000
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm install
+      - name: Crear las dos bases (clínica y prueba)
+        run: node scripts/instalar.js -y
+      - name: Compilar y arrancar el servidor
+        run: |
+          node scripts/compilar.js
+          node servidor/index.js > servidor.log 2>&1 &
+          for i in $(seq 1 60); do curl -s localhost:3000/api/sesion -o /dev/null && break; sleep 1; done
+      - name: Correr las pruebas
+        run: node prueba/transacciones.js
+      - name: Bitácora del servidor (si algo falló)
+        if: failure()
+        run: cat servidor.log
+
+  exe:
+    name: Instalador de Windows (.exe)
+    runs-on: windows-latest
+    env:
+      CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm install
+      - run: npm run exe -- --publish never
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Sistema-CLIDEP-Windows
+          path: instaladores/*.exe
+          if-no-files-found: error
+
+  apk:
+    name: App móvil (.apk)
+    runs-on: ubuntu-latest
+    env:
+      # Para que cada APK nuevo se instale encima del anterior, guarda la llave como secreto (ver README, sección «Compilar en GitHub»).
+      CLIDEP_LLAVE_BASE64: ${{ secrets.CLIDEP_LLAVE_BASE64 }}
+      CLIDEP_LLAVE_CONTRASENA: ${{ secrets.CLIDEP_LLAVE_CONTRASENA }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: android-actions/setup-android@v3
+      - run: npm install
+      - run: npm run apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: CLIDEP-App-movil
+          path: instaladores/*.apk
+          if-no-files-found: error
+      - name: Guardar la llave de firma (solo si se creó en esta ejecución)
+        if: env.CLIDEP_LLAVE_BASE64 == ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: llave-de-firma-GUARDALA
+          path: movil-android/llave/clidep-movil.jks
