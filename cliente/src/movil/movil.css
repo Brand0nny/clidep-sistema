@@ -1,10 +1,10 @@
 /* App móvil CLIDEP: mismas variables que el escritorio. En un celular ocupa toda la pantalla;
    en una computadora se ve dentro de un marco de celular para la demostración. */
 :root {
-  --berenjena: #2A1A40; --marca: #4B2C6F; --marca-profundo: #341D50; --marca-medio: #6B4A93; --lila: #ECE6F4; --lila-2: #F6F2FA; --lila-borde: #CDBFE0;
+  --berenjena: #140625; --marca: #4B2C6F; --marca-profundo: #140625; --marca-medio: #6B4A93; --lila: #ECE6F4; --lila-2: #F6F2FA; --lila-borde: #CDBFE0;
   --marcatextos: #FFE066; --marcatextos-claro: #FFF6CC;
   --fondo: #F3F3F5; --superficie: #FFFFFF; --linea: #E3E1E8; --linea-fuerte: #CCC8D6;
-  --tinta: #1F1D24; --tinta-2: #55506A; --tinta-3: #85809A;
+  --tinta: #140625; --tinta-2: #55506A; --tinta-3: #85809A;
   --verde: #22744F; --verde-claro: #E4F2EA; --ambar: #9A5800; --ambar-claro: #FCEFD6; --rojo: #B3261E; --rojo-claro: #FBE9E7; --gris-claro: #EDECF1;
   --letra: 'Atkinson', 'Segoe UI', system-ui, -apple-system, sans-serif;
   --mono: var(--letra);
@@ -21,7 +21,7 @@ button { font: inherit; color: inherit; }
 .celular { display: flex; flex-direction: column; max-width: 430px; min-height: 100vh; margin: 0 auto; background: var(--fondo); }
 @media (min-width: 600px) {
   body { padding: 28px 0; }
-  .celular { height: 880px; min-height: 0; border: 11px solid #17101F; border-radius: 44px; overflow: hidden; box-shadow: 0 30px 70px rgba(36, 21, 57, .28), 0 0 0 1px #2C2238; }
+  .celular { height: 880px; min-height: 0; border: 11px solid #17101F; border-radius: 44px; overflow: hidden; box-shadow: 0 30px 70px rgba(20, 6, 37, .28), 0 0 0 1px #2C2238; }
   .m-cuerpo { overflow-y: auto; }
 }
 
@@ -39,7 +39,7 @@ button { font: inherit; color: inherit; }
 /* inicio: bloques → submódulos */
 .m-bloque { margin-bottom: 22px; }
 .m-bloque h2 { margin: 0 0 10px 4px; font-size: 13px; font-weight: 600; color: var(--tinta-3); }
-.m-sub { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; margin-bottom: 8px; padding: 14px 14px 14px 16px; border: 1px solid var(--linea); border-radius: 14px; background: var(--superficie); text-align: left; cursor: pointer; box-shadow: 0 1px 2px rgba(36, 21, 57, .04); }
+.m-sub { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; margin-bottom: 8px; padding: 14px 14px 14px 16px; border: 1px solid var(--linea); border-radius: 14px; background: var(--superficie); text-align: left; cursor: pointer; box-shadow: 0 1px 2px rgba(20, 6, 37, .04); }
 .m-sub:active { background: var(--lila-2); }
 .m-sub-txt b { display: block; font-size: 16px; font-weight: 600; }
 .m-sub-txt span { display: block; margin-top: 2px; font-size: 13px; color: var(--tinta-3); }
@@ -118,7 +118,7 @@ button { font: inherit; color: inherit; }
 .e-confirmada, .e-validada, .e-aprobado, .e-normal, .e-vigente, .e-enviado, .e-surtida, .e-cerrado, .e-atendida { background: var(--verde-claro); color: var(--verde); }
 .e-cancelada, .e-rechazado, .e-critico, .e-devuelta, .e-devuelto, .e-no_asistio { background: var(--rojo-claro); color: var(--rojo); }
 .avisos-emergentes { position: fixed; left: 50%; bottom: 24px; z-index: 60; display: flex; flex-direction: column; gap: 8px; width: min(390px, calc(100vw - 32px)); transform: translateX(-50%); }
-.toast { display: flex; align-items: flex-start; gap: 10px; padding: 12px 16px; border-radius: 12px; background: var(--berenjena); color: #fff; font-size: 14px; box-shadow: 0 10px 28px rgba(36, 21, 57, .3); }
+.toast { display: flex; align-items: flex-start; gap: 10px; padding: 12px 16px; border-radius: 12px; background: var(--berenjena); color: #fff; font-size: 14px; box-shadow: 0 10px 28px rgba(20, 6, 37, .3); }
 .toast svg { flex: none; margin-top: 1px; color: #A7E3C6; }
 .toast.error { background: #7E1626; }
 .toast.error svg { color: #FFC2CC; }
@@ -126,7 +126,7 @@ button { font: inherit; color: inherit; }
 /* base de operación / base de prueba y servidor */
 .m-base { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 4px; border-radius: 12px; background: var(--fondo); }
 .m-base button { min-height: 42px; border: 0; border-radius: 9px; background: transparent; font: inherit; font-weight: 600; color: var(--tinta-2); }
-.m-base button.activo { background: var(--superficie); color: var(--marca-profundo); box-shadow: 0 1px 3px rgba(36, 21, 57, .12); }
+.m-base button.activo { background: var(--superficie); color: var(--marca-profundo); box-shadow: 0 1px 3px rgba(20, 6, 37, .12); }
 .m-prueba { margin-left: 8px; padding: 1px 8px; border-radius: 999px; background: #F6C453; color: #3A2600; font-style: normal; font-size: 11.5px; font-weight: 700; }
 .m-enlace { align-self: center; padding: 6px; border: 0; background: none; color: var(--marca); font: inherit; font-size: 13.5px; font-weight: 600; }
 
@@ -159,12 +159,12 @@ button.m-senal { width: 100%; border: 0; font: inherit; font-size: 12px; font-we
 .m-tarea > b { font-size: 18px; font-weight: 700; }
 .m-tarea > p { margin: 0 0 10px; font-size: 14.5px; color: var(--tinta-2); }
 .m-tarea .m-btn.prim { width: 100%; }
-.m-tarea.fuerte { border: 0; background: var(--marca); color: #fff; }
+.m-tarea.fuerte { border: 0; background: var(--berenjena); color: #fff; }
 .m-tarea.fuerte > b::before { content: 'Hoy'; display: inline-block; margin-right: 8px; padding: 1px 8px; border-radius: 6px; background: var(--marcatextos); color: var(--tinta); font-size: 12.5px; vertical-align: 2px; }
-.m-tarea.fuerte > p { color: #E6DDF2; }
+.m-tarea.fuerte > p { color: #D8CCE6; }
 .m-tarea.fuerte .m-btn.prim { background: var(--superficie); color: var(--marca); }
 .m-mas { align-self: center; margin-top: 6px; padding: 6px; border: 0; background: none; color: var(--tinta-3); font-size: 13.5px; text-decoration: underline; text-underline-offset: 3px; }
-.m-tarea.fuerte .m-mas { color: #D9CDEB; }
+.m-tarea.fuerte .m-mas { color: #C9B9DD; }
 .m-ramas { padding-left: 0; }
 .m-ramas li { padding-left: 0; }
 .m-ramas li::before, .m-ramas li::after { display: none; }
@@ -172,3 +172,5 @@ button.m-senal { width: 100%; border: 0; font: inherit; font-size: 12px; font-we
 .estado { background: transparent !important; padding: 0 !important; font-weight: 600; }
 .e-seguimiento { color: var(--tinta-3) !important; }
 .e-seguimiento::before { display: none; }
+/* Logotipo con el tono profundo de CLIDEP, igual que en el escritorio */
+.m-barra .m-sello { background: var(--berenjena); color: #fff; }

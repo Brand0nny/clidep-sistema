@@ -2,11 +2,11 @@
    La navegación conserva el diagrama de modularidad: MÓDULOS en la barra → bloques (Inventario) y SUBMÓDULOS en la segunda franja →
    SUBMENÚS como pestañas de la pantalla. Lo que el sistema hace solo no es una pestaña: se menciona al pie de su submódulo. */
 :root {
-  /* Morado provisional de CLIDEP: para el color oficial basta con cambiar --marca, --marca-profundo y --marca-medio. */
+  /* Colores de CLIDEP: #140625 es el tono profundo de la marca (texto, logotipo, avisos y estados activos); --marca es el morado de botones y acentos. */
   --marca: #4B2C6F;
-  --marca-profundo: #341D50;
+  --marca-profundo: #140625;
   --marca-medio: #6B4A93;
-  --berenjena: #2A1A40;
+  --berenjena: #140625;
   --lila: #ECE6F4;
   --lila-2: #F6F2FA;
   --lila-borde: #CDBFE0;
@@ -17,15 +17,15 @@
   --tabla-cab: #FAFAFB;
   --linea: #E3E1E8;
   --linea-fuerte: #CCC8D6;
-  --tinta: #1F1D24;
+  --tinta: #140625;
   --tinta-2: #55506A;
   --tinta-3: #85809A;
   --verde: #22744F; --verde-claro: #E4F2EA;
   --ambar: #9A5800; --ambar-claro: #FCEFD6;
   --rojo: #B3261E; --rojo-claro: #FBE9E7;
   --gris-claro: #EDECF1;
-  --sombra: 0 1px 2px rgba(31, 29, 36, .04);
-  --sombra-alta: 0 12px 32px rgba(31, 29, 36, .14), 0 2px 6px rgba(31, 29, 36, .06);
+  --sombra: 0 1px 2px rgba(20, 6, 37, .04);
+  --sombra-alta: 0 12px 32px rgba(20, 6, 37, .14), 0 2px 6px rgba(20, 6, 37, .06);
   --letra: 'Atkinson', 'Segoe UI', system-ui, -apple-system, sans-serif;
   --mono: var(--letra);
   /* compatibilidad con estilos en línea de las pantallas */
@@ -50,7 +50,7 @@ button { font: inherit; color: inherit; }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
 
 /* ================================================================ botones */
-.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 38px; padding: 0 15px; border-radius: 8px; border: 1px solid var(--linea-fuerte); background: var(--superficie); color: var(--tinta); font-size: 14px; font-weight: 600; white-space: nowrap; cursor: pointer; text-decoration: none; transition: background .12s, border-color .12s, box-shadow .12s; box-shadow: 0 1px 1px rgba(36, 21, 57, .04); }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 38px; padding: 0 15px; border-radius: 8px; border: 1px solid var(--linea-fuerte); background: var(--superficie); color: var(--tinta); font-size: 14px; font-weight: 600; white-space: nowrap; cursor: pointer; text-decoration: none; transition: background .12s, border-color .12s, box-shadow .12s; box-shadow: 0 1px 1px rgba(20, 6, 37, .04); }
 .btn:hover:not([disabled]) { background: var(--fondo); border-color: #BDB4CD; }
 .btn.prim { background: var(--marca); border-color: var(--marca); color: #fff; box-shadow: 0 1px 2px rgba(59, 31, 102, .25), inset 0 1px 0 rgba(255, 255, 255, .12); }
 .btn.prim:hover:not([disabled]) { background: var(--marca-profundo); border-color: var(--marca-profundo); }
@@ -69,7 +69,7 @@ td .acciones, .en-uso .acciones { margin: 0; padding: 0; border: 0; }
 .campo { display: flex; flex-direction: column; gap: 6px; min-width: 0; font-size: 13px; font-weight: 600; color: var(--tinta-2); }
 label.campo > span:first-child { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 6px; }
 .campo.ancho { grid-column: 1 / -1; }
-.campo input, .campo select, .campo textarea, .entrada { width: 100%; min-height: 40px; padding: 0 12px; border-radius: 8px; border: 1px solid var(--linea-fuerte); background: var(--superficie); color: var(--tinta); font: inherit; font-size: 14.5px; font-weight: 400; box-shadow: inset 0 1px 1px rgba(36, 21, 57, .03); transition: border-color .12s, box-shadow .12s; }
+.campo input, .campo select, .campo textarea, .entrada { width: 100%; min-height: 40px; padding: 0 12px; border-radius: 8px; border: 1px solid var(--linea-fuerte); background: var(--superficie); color: var(--tinta); font: inherit; font-size: 14.5px; font-weight: 400; box-shadow: inset 0 1px 1px rgba(20, 6, 37, .03); transition: border-color .12s, box-shadow .12s; }
 .campo select { appearance: none; padding-right: 34px; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%235D5570' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 11px center; }
 .campo textarea { min-height: 84px; padding: 10px 12px; resize: vertical; line-height: 1.5; }
 .campo input:hover, .campo select:hover, .campo textarea:hover { border-color: #BDB4CD; }
@@ -103,7 +103,7 @@ label.campo > span:first-child { display: flex; flex-wrap: wrap; align-items: ba
 .app { min-height: 100vh; display: flex; flex-direction: column; }
 .barra { position: sticky; top: 0; z-index: 30; display: flex; align-items: stretch; gap: 28px; height: 58px; padding: 0 24px; background: var(--berenjena); color: #fff; }
 .marca { display: flex; align-items: center; gap: 10px; color: #fff; text-decoration: none; font-weight: 700; font-size: 15.5px; letter-spacing: .06em; }
-.logo { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 8px; background: #D9C8F5; color: var(--berenjena); font-size: 17px; font-weight: 700; letter-spacing: 0; box-shadow: inset 0 -2px 0 rgba(36, 21, 57, .18); }
+.logo { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 8px; background: #D9C8F5; color: var(--berenjena); font-size: 17px; font-weight: 700; letter-spacing: 0; box-shadow: inset 0 -2px 0 rgba(20, 6, 37, .18); }
 .modulos { display: flex; align-items: stretch; gap: 2px; flex: 1; min-width: 0; }
 .modulo-caja { position: relative; display: flex; }
 .modulo { position: relative; display: inline-flex; align-items: center; gap: 5px; border: 0; background: transparent; padding: 0 12px 0 14px; font-size: 14.5px; font-weight: 500; color: rgba(255, 255, 255, .68); cursor: pointer; white-space: nowrap; transition: color .12s; }
@@ -134,7 +134,7 @@ label.campo > span:first-child { display: flex; flex-wrap: wrap; align-items: ba
 .bloque { display: inline-flex; align-items: center; gap: 7px; height: 32px; padding: 0 12px; border: 0; border-radius: 7px; background: transparent; color: var(--tinta-2); font-size: 13.5px; font-weight: 500; cursor: pointer; }
 .bloque span { min-width: 20px; height: 18px; padding: 0 6px; border-radius: 99px; background: var(--linea); color: var(--tinta-2); font-size: 11.5px; font-weight: 600; line-height: 18px; text-align: center; }
 .bloque:hover { color: var(--tinta); }
-.bloque.activo { background: var(--superficie); color: var(--marca-profundo); font-weight: 600; box-shadow: 0 1px 2px rgba(36, 21, 57, .1), 0 0 0 1px var(--linea); }
+.bloque.activo { background: var(--superficie); color: var(--marca-profundo); font-weight: 600; box-shadow: 0 1px 2px rgba(20, 6, 37, .1), 0 0 0 1px var(--linea); }
 .bloque.activo span { background: var(--lila); color: var(--marca); }
 .pestanas { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: thin; }
 .pestana { position: relative; display: inline-flex; align-items: center; gap: 8px; height: 48px; padding: 0 12px; border: 0; background: transparent; color: var(--tinta-2); font-size: 14px; font-weight: 500; white-space: nowrap; cursor: pointer; }
@@ -365,7 +365,7 @@ details summary { cursor: pointer; color: var(--marca); font-weight: 600; }
 .paleta li button.activo b { color: var(--marca-profundo); }
 .paleta-vacia { padding: 18px 12px; color: var(--tinta-3); text-align: center; }
 
-.panel { display: flex; flex-direction: column; width: min(720px, 100vw); height: 100%; background: var(--superficie); box-shadow: -12px 0 40px rgba(36, 21, 57, .18); animation: desliza .18s ease-out; }
+.panel { display: flex; flex-direction: column; width: min(720px, 100vw); height: 100%; background: var(--superficie); box-shadow: -12px 0 40px rgba(20, 6, 37, .18); animation: desliza .18s ease-out; }
 @keyframes desliza { from { transform: translateX(40px); opacity: .4; } }
 .panel-cab { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; padding: 20px 24px 16px; border-bottom: 1px solid var(--linea); }
 .panel-ruta { font-size: 12.5px; color: var(--tinta-3); }
@@ -415,7 +415,7 @@ details summary { cursor: pointer; color: var(--marca); font-weight: 600; }
    Lo memorable es la agenda del día (columnas por nutriólogo y la línea amarilla de la hora); lo demás se queda callado. */
 .barra { height: 64px; gap: 24px; padding: 0 28px; background: var(--superficie); color: var(--tinta); border-bottom: 1px solid var(--linea); }
 .marca { color: var(--marca); font-size: 17px; letter-spacing: .02em; }
-.logo { background: var(--marca); color: #fff; box-shadow: none; border-radius: 9px; font-size: 16px; }
+.logo { background: var(--berenjena); color: #fff; box-shadow: none; border-radius: 9px; font-size: 16px; }
 .modulos { gap: 4px; }
 .modulo { padding: 0 14px; color: var(--tinta-2); font-size: 15px; font-weight: 500; }
 .modulo:hover { color: var(--marca); }
