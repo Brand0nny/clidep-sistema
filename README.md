@@ -49,7 +49,7 @@ antes del COMMIT) y «Simular sin señal» de la App móvil **solo existen en la
    - **Conectarse a un servidor**: en las demás computadoras de la clínica; pide la dirección del servidor.
 4. La dirección para las otras computadoras y para la App móvil está en el menú **Ayuda › Dirección para la App móvil y otras computadoras**
    del servidor, y también en el menú del usuario dentro del sistema («Dirección para la App móvil»). Ejemplo: `http://192.168.1.50:3000`.
-5. Entra con la cuenta del administrador (el sistema reconoce solo que es de la base de la clínica) y da de alta, en Núcleo común, las sucursales que falten y los usuarios
+5. Entra con la cuenta del administrador (el sistema reconoce solo que es de la base de la clínica) y da de alta, en Núcleo común, las direcciones y horarios de las sucursales y los usuarios
    (coordinadora, nutriólogos y recepcionistas).
 
 La computadora servidor debe tener el sistema abierto para que las demás y la App móvil lo usen (al cerrarlo, avisa). Su configuración y las
@@ -106,8 +106,8 @@ Cuentas de la **base de prueba** (contraseña `clidep123`):
 
 | Rol | Correo | Escritorio | App móvil |
 |---|---|---|---|
-| Recepcionista (Centro) | mariana.lopez@clidep.mx | Recepción | Agenda de hoy, Recordatorios, Pacientes |
-| Nutrióloga (Centro) | daniela.garza@clidep.mx | Nutriólogos, Inventario (Existencias, Lotes, Movimientos de su sucursal) | Llegó mercancía, Conteo del sábado |
+| Recepcionista (Apodaca 1) | mariana.lopez@clidep.mx | Recepción | Agenda de hoy, Recordatorios, Pacientes |
+| Nutrióloga (Apodaca 1) | daniela.garza@clidep.mx | Nutriólogos, Inventario (Existencias, Lotes, Movimientos de su sucursal) | Llegó mercancía, Conteo del sábado |
 | Coordinadora | coordinacion@clidep.mx | Inventario completo y sus pendientes | Solo inicio de sesión |
 | Dirección | direccion@clidep.mx | Todo; captura solo en Núcleo común, el resto lo consulta | Todos los bloques |
 
@@ -198,6 +198,17 @@ Para la relación semanal usa `dim_fecha[semana_inicio]` en el eje. Después de 
 
 
 ## 9. Notas
+
+**Sucursales.** Las dos bases traen las siete sucursales de la clínica: Apodaca 1, Apodaca 2, Apodaca 3, San Nicolás, Escobedo,
+Cumbres y Mitras. Apodaca 1 es la que antes aparecía como Medical. En la base de prueba solo Apodaca 1 tiene datos: todo el personal, los
+pacientes, citas y consultas, y el inventario completo (conteos, movimientos, solicitudes y entregas). Al iniciar, el servidor renombra
+Medical a Apodaca 1 y agrega las sucursales que falten en una base instalada con una versión anterior.
+
+**Folio del paciente.** Al dar de alta a un paciente se le asigna un folio (`CLD-00045`), que es también el de su expediente. Todas las
+búsquedas de pacientes (barra, Consultar pacientes, expediente, protocolo, historial y App móvil) aceptan el folio completo, sin guion o
+solo el número (hasta 5 cifras); el nombre completo en cualquier orden y sin importar acentos («lucia salinas» encuentra a Lucía Salinas);
+o el teléfono (6 cifras o más). Las bases instaladas antes reciben su folio al iniciar el servidor.
+
 
 **Mediciones de la consulta.** El nutriólogo registra peso, estatura, % de grasa, % de músculo y grasa visceral (los datos de la báscula de
 bioimpedancia; peso y % de músculo venían del borrador de interfaces). El IMC es derivado: el sistema lo calcula con peso y estatura y muestra

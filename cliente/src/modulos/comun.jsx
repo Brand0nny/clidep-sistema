@@ -12,14 +12,14 @@ export const limpiarListas = () => { cache = null; };
 
 export const quitarVacios = (o) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== '' && v !== null && v !== undefined));
 export const COL_PACIENTE = [
-  { t: 'folio', v: (p) => <span className="mono">{p.id_paciente}</span> },
+  { t: 'folio', v: (p) => <span className="folio-paciente">{p.folio || '—'}</span>, clase: () => 'nowrap' },
   { t: 'paciente', v: (p) => <b>{nombreP(p)}</b> },
   { t: 'teléfono', k: 'telefono', clase: () => 'nowrap' },
   { t: 'tipo', v: (p) => (p.tipo_paciente ? <Estado e={p.tipo_paciente} /> : '—') },
 ];
 // Para elegir un paciente desde cualquier submódulo (la ficha es de Recepción; aquí solo se lee).
 export const PACIENTE = {
-  tipo: 'paciente', etiqueta: 'paciente', ident: 'paciente', buscar: 'nombre o teléfono',
+  tipo: 'paciente', etiqueta: 'paciente', ident: 'paciente', buscar: 'folio, nombre completo o teléfono',
   clave: (p) => p.id_paciente, texto: (p) => nombreP(p),
   cargar: (t) => get('/recepcion/pacientes?texto=' + encodeURIComponent(t || '')), columnas: COL_PACIENTE,
 };

@@ -18,7 +18,7 @@ function ConsultarPacientes() {
   const d = useDatos(() => get('/recepcion/pacientes' + qs({ texto: f.texto, activo: f.activo || undefined })), [f.texto, f.activo]);
   return (
     <div>
-      <Filtros valores={f} cambiar={setF} campos={[{ k: 'texto', t: 'buscar por nombre o teléfono' }, { k: 'activo', t: 'activo', tipo: 'select', vacio: 'Activos', opciones: [['0', 'Dados de baja'], ['todos', 'Todos']] }]} />
+      <Filtros valores={f} cambiar={setF} campos={[{ k: 'texto', t: 'buscar por folio, nombre completo o teléfono', ejemplo: 'CLD-00045 o Lucía Salinas Elizondo' }, { k: 'activo', t: 'activo', tipo: 'select', vacio: 'Activos', opciones: [['0', 'Dados de baja'], ['todos', 'Todos']] }]} />
       <Libro columnas={[...COL_PACIENTE, { t: 'última cita', v: (x) => fechaCorta(x.ultima_cita) }, { t: 'próxima cita', v: (x) => fechaCorta(x.proxima_cita) }, { t: 'activo', v: (x) => <SiNo v={x.activo} /> }]}
         filas={d.datos} clave={(x) => x.id_paciente} elegido={p && p.id_paciente} onElegir={setP} />
 
@@ -32,12 +32,12 @@ const CAMPOS_FICHA = [
 ];
 function AltaPaciente() {
   const { elegir } = useMesa();
-  return <Forma id={['id_paciente', null]} clave="alta" boton="Dar de alta paciente" exito="Paciente dado de alta."
+  return <Forma id={['id_paciente', null]} clave="alta" boton="Dar de alta paciente" exito={(r) => `Paciente dado de alta con el folio ${r.folio}.`}
     campos={[...CAMPOS_FICHA.slice(0, 5), { k: 'telefono', t: 'teléfono (WhatsApp)', tipo: 'tel' }, { k: 'correo', t: 'correo', tipo: 'correo', opcional: true },
       { k: 'emergencia_nombre', t: 'contacto de emergencia: nombre', opcional: true }, { k: 'emergencia_telefono', t: 'contacto de emergencia: teléfono', tipo: 'tel', opcional: true },
       ...CAMPOS_FICHA.slice(5), { k: 'canal_captacion', t: 'canal de captación', confirmar: true }, { t: 'fecha de registro', der: true, v: fechaCorta(hoyTxt()) }]}
     nota="Registra al paciente en su primera cita."
-    onEnviar={(v) => post('/recepcion/pacientes', quitarVacios(v))} despues={(r, v, setV) => { elegir('paciente', { ...v, id_paciente: r.id_paciente, activo: 1, tipo_paciente: 'primera_vez' }); setV({}); }} />;
+    onEnviar={(v) => post('/recepcion/pacientes', quitarVacios(v))} despues={(r, v, setV) => { elegir('paciente', { ...v, id_paciente: r.id_paciente, folio: r.folio, activo: 1, tipo_paciente: 'primera_vez' }); setV({}); }} />;
 }
 function EditarPaciente({ campos, exito, nota }) {
   return (

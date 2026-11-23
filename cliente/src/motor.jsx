@@ -197,7 +197,7 @@ export function EnUso({ tipo, etiqueta, ident, texto, children, cargar, columnas
         <div className="en-uso">
           <span className="en-uso-etq">{femenino(etiqueta) ? 'Seleccionada' : 'Seleccionado'}</span>
           <span className="que">{texto(reg)}</span>
-          {/^\d+$/.test(String(clave(reg))) && <span className="folio">#{clave(reg)}</span>}
+          {reg.folio ? <span className="folio">Folio {reg.folio}</span> : /^\d+$/.test(String(clave(reg))) && <span className="folio">#{clave(reg)}</span>}
           <button type="button" className="btn quieto chico" onClick={() => setCambiando(true)}>Elegir {femenino(etiqueta) ? 'otra' : 'otro'} {etiqueta}</button>
         </div>
         {typeof children === 'function' ? children(reg, setReg) : children}

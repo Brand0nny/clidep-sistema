@@ -24,7 +24,7 @@ api.get('/citas-del-dia', CON, r(async (req) => {
   const fecha = req.query.fecha || hoy();
   const filtro = req.usuario.rol === 'nutriologo' ? 'c.id_usuario = ?' : 'c.id_sucursal = ?';
   const val = req.usuario.rol === 'nutriologo' ? req.usuario.id_usuario : Number(req.query.id_sucursal || 1);
-  return q(`SELECT c.id_cita, c.hora, c.estado, c.id_paciente, p.nombre, p.apellido_paterno, p.apellido_materno, v.tipo_paciente,
+  return q(`SELECT c.id_cita, c.hora, c.estado, c.id_paciente, p.folio, p.nombre, p.apellido_paterno, p.apellido_materno, v.tipo_paciente,
                    co.id_consulta, co.estado AS estado_consulta, u.nombre_completo AS nutriologo,
                    NOT EXISTS (SELECT 1 FROM consulta co3 JOIN cita c3 ON c3.id_cita = co3.id_cita
                                 WHERE c3.id_paciente = c.id_paciente AND (c3.fecha < c.fecha OR (c3.fecha = c.fecha AND c3.hora < c.hora))) AS primera
@@ -51,7 +51,7 @@ api.post('/consultas', CON, r(async (req) => {
 
 async function expediente(c, id_paciente) {
   return {
-    paciente: await c.uno(`SELECT p.id_paciente, p.nombre, p.apellido_paterno, p.apellido_materno, p.fecha_nacimiento, p.sexo, p.tipo_sangre, p.telefono,
+    paciente: await c.uno(`SELECT p.id_paciente, p.folio, p.nombre, p.apellido_paterno, p.apellido_materno, p.fecha_nacimiento, p.sexo, p.tipo_sangre, p.telefono,
                                   v.edad, v.tipo_paciente FROM paciente p JOIN v_tipo_paciente v ON v.id_paciente = p.id_paciente WHERE p.id_paciente = ?`, [id_paciente]),
     alergias: await c.q(`SELECT a.id_alergia, a.nombre, a.tipo, pa.observacion FROM paciente_alergia pa JOIN alergia a ON a.id_alergia = pa.id_alergia WHERE pa.id_paciente = ? ORDER BY a.nombre`, [id_paciente]),
     padecimientos: await c.q(`SELECT d.id_padecimiento, d.nombre, pp.fecha_diagnostico FROM paciente_padecimiento pp JOIN padecimiento d ON d.id_padecimiento = pp.id_padecimiento WHERE pp.id_paciente = ? ORDER BY d.nombre`, [id_paciente]),

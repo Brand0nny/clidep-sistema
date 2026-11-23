@@ -2,10 +2,10 @@
 -- Sistema CLIDEP · Carga inicial
 -- Ejecutar después de CLIDEP_MySQL.sql (que ya crea los 4 roles).
 -- Deja el sistema listo para usarse con los datos que dio la clínica:
---   · la sucursal Medical (Apodaca);
+--   · las siete sucursales de la clínica (Apodaca 1, 2 y 3, San Nicolás, Escobedo, Cumbres y Mitras);
 --   · los permisos de cada rol, uno por submódulo de la modularidad;
 --   · el catálogo de productos con sus presentaciones, equivalencias de dosis y consumibles;
---   · el stock oficial de cada producto en la sucursal.
+--   · el stock oficial de cada producto en Apodaca 1 (antes Medical, en Apodaca).
 -- El stock actual NO se carga aquí: empieza en 0 y se carga con el primer conteo
 -- semanal que hace la nutrióloga en la App móvil y aprueba la coordinadora,
 -- porque toda entrada nace de una recepción y todo ajuste de un conteo.
@@ -16,12 +16,19 @@ USE clidep;
 START TRANSACTION;
 
 
--- ---------------- Sucursal
--- Las demás sucursales (Saltillo, San Pedro Garza García) se dan de alta en Núcleo común · Sucursales
--- cuando el sistema se use ahí.
+-- ---------------- Sucursales
+-- Las siete sucursales de la clínica. Apodaca 1 es la que antes aparecía como Medical (Ciudad Apodaca).
+-- Las direcciones que faltan las captura Dirección en Núcleo común · Sucursales.
 -- El horario de citas queda con el valor por defecto (08:00 a 20:00, citas de 30 minutos): POR CONFIRMAR con la clínica;
 -- Dirección lo cambia en Núcleo común · Sucursales sin tocar el programa.
-INSERT INTO sucursal (nombre, direccion) VALUES ('Medical', 'Av. Santa Cecilia 915, col. Santa Cecilia, C.P. 66636, Ciudad Apodaca, N.L.');
+INSERT INTO sucursal (nombre, direccion) VALUES
+  ('Apodaca 1', 'Av. Santa Cecilia 915, col. Santa Cecilia, C.P. 66636, Ciudad Apodaca, N.L.'),
+  ('Apodaca 2', NULL),
+  ('Apodaca 3', NULL),
+  ('San Nicolás', NULL),
+  ('Escobedo', NULL),
+  ('Cumbres', NULL),
+  ('Mitras', NULL);
 
 -- ---------------- Permisos: uno por submódulo (38). Las claves siguen la modularidad.
 INSERT INTO permiso (clave, descripcion) VALUES
@@ -131,32 +138,32 @@ INSERT INTO consumible (id_medicamento, id_insumo, cantidad)
 -- INSERT INTO consumible (id_medicamento, id_insumo, cantidad) SELECT m.id_producto, i.id_producto, 1 FROM producto m, producto i WHERE m.nombre = 'Ozempic' AND i.nombre = 'Punta para pluma';
 -- INSERT INTO consumible (id_medicamento, id_insumo, cantidad) SELECT m.id_producto, i.id_producto, 1 FROM producto m, producto i WHERE m.nombre = 'Ozempic' AND i.nombre = 'Torunda';
 
--- ---------------- Existencias de la sucursal Medical: stock oficial en unidad base.
+-- ---------------- Existencias de Apodaca 1: stock oficial en unidad base.
 -- stock_actual queda en 0 (lo carga el primer conteo). El mínimo y el punto crítico quedan en 0:
 -- la coordinadora los define en Inventario · Existencias y alertas · Modificar stock oficial y niveles.
-INSERT INTO existencia (id_sucursal, id_producto, stock_oficial) SELECT s.id_sucursal, p.id_producto, 5 FROM sucursal s, producto p WHERE s.nombre = 'Medical' AND p.nombre = 'Proteína 10 servicios vainilla';
-INSERT INTO existencia (id_sucursal, id_producto, stock_oficial) SELECT s.id_sucursal, p.id_producto, 5 FROM sucursal s, producto p WHERE s.nombre = 'Medical' AND p.nombre = 'Proteína 10 servicios chocolate';
-INSERT INTO existencia (id_sucursal, id_producto, stock_oficial) SELECT s.id_sucursal, p.id_producto, 5 FROM sucursal s, producto p WHERE s.nombre = 'Medical' AND p.nombre = 'Proteína 10 servicios fresa';
-INSERT INTO existencia (id_sucursal, id_producto, stock_oficial) SELECT s.id_sucursal, p.id_producto, 3 FROM sucursal s, producto p WHERE s.nombre = 'Medical' AND p.nombre = 'Proteína 45 servicios vainilla';
-INSERT INTO existencia (id_sucursal, id_producto, stock_oficial) SELECT s.id_sucursal, p.id_producto, 3 FROM sucursal s, producto p WHERE s.nombre = 'Medical' AND p.nombre = 'Proteína 45 servicios chocolate';
-INSERT INTO existencia (id_sucursal, id_producto, stock_oficial) SELECT s.id_sucursal, p.id_producto, 3 FROM sucursal s, producto p WHERE s.nombre = 'Medical' AND p.nombre = 'Proteína 45 servicios fresa';
-INSERT INTO existencia (id_sucursal, id_producto, stock_oficial) SELECT s.id_sucursal, p.id_producto, 3 FROM sucursal s, producto p WHERE s.nombre = 'Medical' AND p.nombre = 'Proteína 60 servicios vainilla';
-INSERT INTO existencia (id_sucursal, id_producto, stock_oficial) SELECT s.id_sucursal, p.id_producto, 3 FROM sucursal s, producto p WHERE s.nombre = 'Medical' AND p.nombre = 'Proteína 60 servicios chocolate';
-INSERT INTO existencia (id_sucursal, id_producto, stock_oficial) SELECT s.id_sucursal, p.id_producto, 3 FROM sucursal s, producto p WHERE s.nombre = 'Medical' AND p.nombre = 'Proteína 60 servicios fresa';
-INSERT INTO existencia (id_sucursal, id_producto, stock_oficial) SELECT s.id_sucursal, p.id_producto, 15 FROM sucursal s, producto p WHERE s.nombre = 'Medical' AND p.nombre = 'Multivitamínico';
-INSERT INTO existencia (id_sucursal, id_producto, stock_oficial) SELECT s.id_sucursal, p.id_producto, 15 FROM sucursal s, producto p WHERE s.nombre = 'Medical' AND p.nombre = 'Omega';
-INSERT INTO existencia (id_sucursal, id_producto, stock_oficial) SELECT s.id_sucursal, p.id_producto, 15 FROM sucursal s, producto p WHERE s.nombre = 'Medical' AND p.nombre = 'Burn';
-INSERT INTO existencia (id_sucursal, id_producto, stock_oficial) SELECT s.id_sucursal, p.id_producto, 5 FROM sucursal s, producto p WHERE s.nombre = 'Medical' AND p.nombre = 'Shaker morado';
-INSERT INTO existencia (id_sucursal, id_producto, stock_oficial) SELECT s.id_sucursal, p.id_producto, 5 FROM sucursal s, producto p WHERE s.nombre = 'Medical' AND p.nombre = 'Shaker blanco';
-INSERT INTO existencia (id_sucursal, id_producto, stock_oficial) SELECT s.id_sucursal, p.id_producto, 100 FROM sucursal s, producto p WHERE s.nombre = 'Medical' AND p.nombre = 'Mounjaro 2.5 mg';
-INSERT INTO existencia (id_sucursal, id_producto, stock_oficial) SELECT s.id_sucursal, p.id_producto, 100 FROM sucursal s, producto p WHERE s.nombre = 'Medical' AND p.nombre = 'Mounjaro 5 mg';
-INSERT INTO existencia (id_sucursal, id_producto, stock_oficial) SELECT s.id_sucursal, p.id_producto, 48 FROM sucursal s, producto p WHERE s.nombre = 'Medical' AND p.nombre = 'Ozempic';
-INSERT INTO existencia (id_sucursal, id_producto, stock_oficial) SELECT s.id_sucursal, p.id_producto, 100 FROM sucursal s, producto p WHERE s.nombre = 'Medical' AND p.nombre = 'Guante desechable';
-INSERT INTO existencia (id_sucursal, id_producto, stock_oficial) SELECT s.id_sucursal, p.id_producto, 100 FROM sucursal s, producto p WHERE s.nombre = 'Medical' AND p.nombre = 'Jeringa';
-INSERT INTO existencia (id_sucursal, id_producto, stock_oficial) SELECT s.id_sucursal, p.id_producto, 100 FROM sucursal s, producto p WHERE s.nombre = 'Medical' AND p.nombre = 'Punta para pluma';
-INSERT INTO existencia (id_sucursal, id_producto, stock_oficial) SELECT s.id_sucursal, p.id_producto, 100 FROM sucursal s, producto p WHERE s.nombre = 'Medical' AND p.nombre = 'Torunda';
-INSERT INTO existencia (id_sucursal, id_producto, stock_oficial) SELECT s.id_sucursal, p.id_producto, 1 FROM sucursal s, producto p WHERE s.nombre = 'Medical' AND p.nombre = 'Báscula de bioimpedancia';
-INSERT INTO existencia (id_sucursal, id_producto, stock_oficial) SELECT s.id_sucursal, p.id_producto, 1 FROM sucursal s, producto p WHERE s.nombre = 'Medical' AND p.nombre = 'Báscula electrónica';
+INSERT INTO existencia (id_sucursal, id_producto, stock_oficial) SELECT s.id_sucursal, p.id_producto, 5 FROM sucursal s, producto p WHERE s.nombre = 'Apodaca 1' AND p.nombre = 'Proteína 10 servicios vainilla';
+INSERT INTO existencia (id_sucursal, id_producto, stock_oficial) SELECT s.id_sucursal, p.id_producto, 5 FROM sucursal s, producto p WHERE s.nombre = 'Apodaca 1' AND p.nombre = 'Proteína 10 servicios chocolate';
+INSERT INTO existencia (id_sucursal, id_producto, stock_oficial) SELECT s.id_sucursal, p.id_producto, 5 FROM sucursal s, producto p WHERE s.nombre = 'Apodaca 1' AND p.nombre = 'Proteína 10 servicios fresa';
+INSERT INTO existencia (id_sucursal, id_producto, stock_oficial) SELECT s.id_sucursal, p.id_producto, 3 FROM sucursal s, producto p WHERE s.nombre = 'Apodaca 1' AND p.nombre = 'Proteína 45 servicios vainilla';
+INSERT INTO existencia (id_sucursal, id_producto, stock_oficial) SELECT s.id_sucursal, p.id_producto, 3 FROM sucursal s, producto p WHERE s.nombre = 'Apodaca 1' AND p.nombre = 'Proteína 45 servicios chocolate';
+INSERT INTO existencia (id_sucursal, id_producto, stock_oficial) SELECT s.id_sucursal, p.id_producto, 3 FROM sucursal s, producto p WHERE s.nombre = 'Apodaca 1' AND p.nombre = 'Proteína 45 servicios fresa';
+INSERT INTO existencia (id_sucursal, id_producto, stock_oficial) SELECT s.id_sucursal, p.id_producto, 3 FROM sucursal s, producto p WHERE s.nombre = 'Apodaca 1' AND p.nombre = 'Proteína 60 servicios vainilla';
+INSERT INTO existencia (id_sucursal, id_producto, stock_oficial) SELECT s.id_sucursal, p.id_producto, 3 FROM sucursal s, producto p WHERE s.nombre = 'Apodaca 1' AND p.nombre = 'Proteína 60 servicios chocolate';
+INSERT INTO existencia (id_sucursal, id_producto, stock_oficial) SELECT s.id_sucursal, p.id_producto, 3 FROM sucursal s, producto p WHERE s.nombre = 'Apodaca 1' AND p.nombre = 'Proteína 60 servicios fresa';
+INSERT INTO existencia (id_sucursal, id_producto, stock_oficial) SELECT s.id_sucursal, p.id_producto, 15 FROM sucursal s, producto p WHERE s.nombre = 'Apodaca 1' AND p.nombre = 'Multivitamínico';
+INSERT INTO existencia (id_sucursal, id_producto, stock_oficial) SELECT s.id_sucursal, p.id_producto, 15 FROM sucursal s, producto p WHERE s.nombre = 'Apodaca 1' AND p.nombre = 'Omega';
+INSERT INTO existencia (id_sucursal, id_producto, stock_oficial) SELECT s.id_sucursal, p.id_producto, 15 FROM sucursal s, producto p WHERE s.nombre = 'Apodaca 1' AND p.nombre = 'Burn';
+INSERT INTO existencia (id_sucursal, id_producto, stock_oficial) SELECT s.id_sucursal, p.id_producto, 5 FROM sucursal s, producto p WHERE s.nombre = 'Apodaca 1' AND p.nombre = 'Shaker morado';
+INSERT INTO existencia (id_sucursal, id_producto, stock_oficial) SELECT s.id_sucursal, p.id_producto, 5 FROM sucursal s, producto p WHERE s.nombre = 'Apodaca 1' AND p.nombre = 'Shaker blanco';
+INSERT INTO existencia (id_sucursal, id_producto, stock_oficial) SELECT s.id_sucursal, p.id_producto, 100 FROM sucursal s, producto p WHERE s.nombre = 'Apodaca 1' AND p.nombre = 'Mounjaro 2.5 mg';
+INSERT INTO existencia (id_sucursal, id_producto, stock_oficial) SELECT s.id_sucursal, p.id_producto, 100 FROM sucursal s, producto p WHERE s.nombre = 'Apodaca 1' AND p.nombre = 'Mounjaro 5 mg';
+INSERT INTO existencia (id_sucursal, id_producto, stock_oficial) SELECT s.id_sucursal, p.id_producto, 48 FROM sucursal s, producto p WHERE s.nombre = 'Apodaca 1' AND p.nombre = 'Ozempic';
+INSERT INTO existencia (id_sucursal, id_producto, stock_oficial) SELECT s.id_sucursal, p.id_producto, 100 FROM sucursal s, producto p WHERE s.nombre = 'Apodaca 1' AND p.nombre = 'Guante desechable';
+INSERT INTO existencia (id_sucursal, id_producto, stock_oficial) SELECT s.id_sucursal, p.id_producto, 100 FROM sucursal s, producto p WHERE s.nombre = 'Apodaca 1' AND p.nombre = 'Jeringa';
+INSERT INTO existencia (id_sucursal, id_producto, stock_oficial) SELECT s.id_sucursal, p.id_producto, 100 FROM sucursal s, producto p WHERE s.nombre = 'Apodaca 1' AND p.nombre = 'Punta para pluma';
+INSERT INTO existencia (id_sucursal, id_producto, stock_oficial) SELECT s.id_sucursal, p.id_producto, 100 FROM sucursal s, producto p WHERE s.nombre = 'Apodaca 1' AND p.nombre = 'Torunda';
+INSERT INTO existencia (id_sucursal, id_producto, stock_oficial) SELECT s.id_sucursal, p.id_producto, 1 FROM sucursal s, producto p WHERE s.nombre = 'Apodaca 1' AND p.nombre = 'Báscula de bioimpedancia';
+INSERT INTO existencia (id_sucursal, id_producto, stock_oficial) SELECT s.id_sucursal, p.id_producto, 1 FROM sucursal s, producto p WHERE s.nombre = 'Apodaca 1' AND p.nombre = 'Báscula electrónica';
 
 -- ---------------- Primer usuario
 -- No se carga aquí porque la contraseña debe guardarse cifrada. Al instalar, la API crea la cuenta del

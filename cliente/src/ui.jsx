@@ -31,7 +31,7 @@ export function useAccion() {
     setOcupado(true);
     try {
       const r = await fn();
-      if (exito) toast(exito, 'bien');
+      if (exito) toast(typeof exito === 'function' ? exito(r) : exito, 'bien');
       return r;
     } catch (e) {
       toast(e.simulada ? 'Falla simulada: no se guardó nada.' : e.message, 'error');

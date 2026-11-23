@@ -231,8 +231,8 @@ function ConsultarPacientes({ ctx }) {
   const d = useDatos(() => get('/recepcion/pacientes' + qs({ texto: t })), [t]);
   const p = ctx.sel.paciente;
   return (<div>
-    <Campo t="nombre o teléfono"><input value={t} onChange={(e) => setT(e.target.value)} /></Campo>
-    <Lista filas={d.datos} clave={(x) => x.id_paciente} elegido={p && p.id_paciente} onElegir={(x) => ctx.elegir('paciente', x)} render={(x) => <><b>{nombreP(x)}</b><span>{x.telefono} · {x.tipo_paciente && <Estado e={x.tipo_paciente} />}</span></>} />
+    <Campo t="folio, nombre completo o teléfono"><input value={t} onChange={(e) => setT(e.target.value)} placeholder="CLD-00045 o nombre y apellidos" /></Campo>
+    <Lista filas={d.datos} clave={(x) => x.id_paciente} elegido={p && p.id_paciente} onElegir={(x) => ctx.elegir('paciente', x)} render={(x) => <><b>{nombreP(x)}</b><span>{x.folio} · {x.telefono} · {x.tipo_paciente && <Estado e={x.tipo_paciente} />}</span></>} />
   </div>);
 }
 function AltaPaciente({ ctx }) {
@@ -243,7 +243,7 @@ function AltaPaciente({ ctx }) {
     <Campo t="fecha de nacimiento"><input type="date" {...c('fecha_nacimiento')} /></Campo>
     <Campo t="sexo"><select {...c('sexo')}><option value="">Elige…</option><option value="F">Femenino</option><option value="M">Masculino</option></select></Campo>
     <Campo t="teléfono (WhatsApp)"><input type="tel" {...c('telefono')} /></Campo><Campo t="correo (opcional)"><input type="email" {...c('correo')} /></Campo>
-    <Boton texto="Dar de alta paciente" exito="Paciente dado de alta." hacer={() => post('/recepcion/pacientes', Object.fromEntries(Object.entries(v).filter(([, x]) => x)))} despues={(r) => { ctx.elegir('paciente', { ...v, id_paciente: r.id_paciente }); setV({}); }} />
+    <Boton texto="Dar de alta paciente" exito={(r) => `Paciente dado de alta con el folio ${r.folio}.`} hacer={() => post('/recepcion/pacientes', Object.fromEntries(Object.entries(v).filter(([, x]) => x)))} despues={(r) => { ctx.elegir('paciente', { ...v, id_paciente: r.id_paciente, folio: r.folio }); setV({}); }} />
   </div>);
 }
 function ModificarContacto({ ctx }) {
@@ -251,7 +251,7 @@ function ModificarContacto({ ctx }) {
   const [v, setV] = useState({ telefono: p ? p.telefono : '', correo: p ? p.correo || '' : '' });
   if (!p) return <NecesitaPaciente />;
   return (<div>
-    <Ident k="Paciente" v={nombreP(p)} />
+    <Ident k="Paciente" v={nombreP(p) + (p.folio ? ` (${p.folio})` : "")} />
     <Campo t="teléfono"><input type="tel" value={v.telefono} onChange={(e) => setV({ ...v, telefono: e.target.value })} /></Campo>
     <Campo t="correo"><input type="email" value={v.correo} onChange={(e) => setV({ ...v, correo: e.target.value })} /></Campo>
     <Boton texto="Guardar contacto" exito="Contacto modificado." hacer={() => put(`/recepcion/pacientes/${p.id_paciente}`, v)} despues={() => ctx.elegir('paciente', { ...p, ...v })} />
@@ -280,7 +280,7 @@ function AgendarCita({ ctx }) {
   const horas = [];
   if (s) { const a = (h) => { const [x, y] = String(h).split(':'); return Number(x) * 60 + Number(y); }; for (let m = a(s.hora_apertura); m + s.duracion_cita_min <= a(s.hora_cierre); m += s.duracion_cita_min) horas.push(`${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`); }
   return (<div>
-    {reagendar ? <Ident k="Reagendar cita de" v={nombreP(c)} /> : <Ident k="Paciente" v={nombreP(p)} />}
+    {reagendar ? <Ident k="Reagendar cita de" v={nombreP(c)} /> : <Ident k="Paciente" v={nombreP(p) + (p.folio ? ` (${p.folio})` : "")} />}
     <Campo t="nutriólogo"><select value={v.id_usuario} onChange={(e) => setV({ ...v, id_usuario: e.target.value })}><option value="">Elige…</option>{(l.datos ? l.datos.nutriologos.filter((n) => n.id_sucursal === usuario.id_sucursal) : []).map((n) => <option key={n.id_usuario} value={n.id_usuario}>{n.nombre_completo}</option>)}</select></Campo>
     <Campo t="fecha"><input type="date" min={hoyTxt()} value={v.fecha} onChange={(e) => setV({ ...v, fecha: e.target.value })} /></Campo>
     <Campo t="hora (según el horario de la sucursal)"><select value={v.hora} onChange={(e) => setV({ ...v, hora: e.target.value })}><option value="">Elige…</option>{horas.map((h) => <option key={h}>{h}</option>)}</select></Campo>
@@ -340,7 +340,7 @@ function RegistrarIntento({ ctx }) {
   const [v, setV] = useState({ resultado: '', motivo: '' });
   if (!p) return <p className="m-nota">Primero elige un paciente en Pacientes en abandono.</p>;
   return (<div>
-    <Ident k="Paciente" v={nombreP(p)} />
+    <Ident k="Paciente" v={nombreP(p) + (p.folio ? ` (${p.folio})` : "")} />
     <Campo t="resultado"><select value={v.resultado} onChange={(e) => setV({ ...v, resultado: e.target.value })}><option value="">Elige…</option><option value="agendo_cita">Agendó cita</option><option value="no_contesto">No contestó</option><option value="no_le_interesa">No le interesa</option><option value="otro">Otro</option></select></Campo>
     <Campo t="motivo (obligatorio si es otro)"><textarea value={v.motivo} onChange={(e) => setV({ ...v, motivo: e.target.value })} /></Campo>
     <Boton texto="Registrar intento" exito="Intento registrado." hacer={() => post(`/recepcion/pacientes/${p.id_paciente}/intentos`, v)} despues={() => setV({ resultado: '', motivo: '' })} />

@@ -14,14 +14,41 @@ const CAMBIOS = [
          ADD CONSTRAINT ck_medicion_5 CHECK (porcentaje_musculo IS NULL OR porcentaje_musculo BETWEEN 0 AND 100)`,
     ],
   },
+  {
+    que: 'Paciente: folio para buscarlo a él y a su expediente',
+    falta: async () => { try { await pool.query('SELECT folio FROM paciente LIMIT 0'); return false; } catch (_) { return true; } },
+    sql: [
+      `ALTER TABLE paciente ADD COLUMN folio VARCHAR(12) NULL AFTER id_paciente`,
+      `UPDATE paciente SET folio = CONCAT('CLD-', LPAD(id_paciente, 5, '0')) WHERE folio IS NULL`,
+      `ALTER TABLE paciente ADD CONSTRAINT uq_paciente_folio UNIQUE (folio)`,
+    ],
+  },
+  {
+    // Medical está en Apodaca: pasa a llamarse Apodaca 1. Se agregan las demás sucursales de la clínica que falten.
+    que: 'Sucursales de la clínica',
+    falta: async () => {
+      const [r] = await pool.query(`SELECT COUNT(*) AS n FROM sucursal WHERE nombre IN (${SUCURSALES.map(() => '?').join(', ')})`, SUCURSALES);
+      return Number(r[0].n) < SUCURSALES.length;
+    },
+    hacer: async () => {
+      const [ap] = await pool.query(`SELECT id_sucursal FROM sucursal WHERE nombre = 'Apodaca 1'`);
+      if (!ap.length) await pool.query(`UPDATE sucursal SET nombre = 'Apodaca 1' WHERE nombre = 'Medical'`);
+      for (const n of SUCURSALES) {
+        const [x] = await pool.query('SELECT id_sucursal FROM sucursal WHERE nombre = ?', [n]);
+        if (!x.length) await pool.query('INSERT INTO sucursal (nombre) VALUES (?)', [n]);
+      }
+    },
+  },
 ];
+const SUCURSALES = ['Apodaca 1', 'Apodaca 2', 'Apodaca 3', 'San Nicolás', 'Escobedo', 'Cumbres', 'Mitras'];
 
 async function actualizarEsquema(base) {
   return conBase(base, async () => {
     const hechos = [];
     for (const c of CAMBIOS) {
       if (!(await c.falta())) continue;
-      for (const sql of c.sql) await pool.query(sql);
+      if (c.hacer) await c.hacer();
+      for (const sql of c.sql || []) await pool.query(sql);
       hechos.push(c.que);
     }
     return hechos;

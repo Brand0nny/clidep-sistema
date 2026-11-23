@@ -62,7 +62,7 @@ const H = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${Str
   console.log('Recepción → consulta → aplicación de inyectable (OE6)');
   const pac = await uno(`SELECT p.id_paciente FROM paciente p WHERE p.activo = 1
       AND EXISTS (SELECT 1 FROM protocolo pr WHERE pr.id_paciente = p.id_paciente AND pr.estado = 'activo')
-      AND EXISTS (SELECT 1 FROM cita c WHERE c.id_paciente = p.id_paciente AND c.id_sucursal = 2)
+      AND EXISTS (SELECT 1 FROM cita c WHERE c.id_paciente = p.id_paciente AND c.id_sucursal = 1)
       AND NOT EXISTS (SELECT 1 FROM cita c WHERE c.id_paciente = p.id_paciente AND c.fecha = ?) LIMIT 1`, [H]);
   const ocupadas = (await consulta(`SELECT hora FROM cita WHERE id_usuario = 4 AND fecha = ? AND estado IN ('pendiente','confirmada')`, [H])).map((x) => String(x.hora).slice(0, 5));
   const hora = ['19:00', '18:00', '15:00', '14:00', '09:00', '08:00'].find((h) => !ocupadas.includes(h));
@@ -85,14 +85,14 @@ const H = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${Str
   r = await api(nut, 'GET', '/nutriologos/consultas/' + id_consulta);
   ok(r.j.medicion && Number(r.j.medicion.porcentaje_musculo) === 26.5 && Math.abs(Number(r.j.medicion.imc) - 30.5) < 0.05, 'guarda el % de músculo y calcula el IMC (80 kg, 1.62 m → 30.5): ' + (r.j.medicion && r.j.medicion.imc));
   const pr = r.j.protocolo; ok(!!pr, 'trae el protocolo vigente: ' + (pr && pr.producto));
-  const antes = await stock(2, pr.id_producto);
+  const antes = await stock(1, pr.id_producto);
   const ins = [];
-  for (const x of pr.consumibles) ins.push([x.id_insumo, await stock(2, x.id_insumo)]);
+  for (const x of pr.consumibles) ins.push([x.id_insumo, await stock(1, x.id_insumo)]);
   r = await api(nut, 'POST', '/nutriologos/aplicaciones', { id_consulta });
   ok(r.s === 200, 'aplica la dosis ' + (r.j.error || ''));
-  const despues = await stock(2, pr.id_producto);
+  const despues = await stock(1, pr.id_producto);
   ok(despues === antes - pr.unidades_consumidas, `el medicamento baja ${pr.unidades_consumidas} (${antes} → ${despues})`);
-  let insOk = true; for (const [id, s] of ins) if ((await stock(2, id)) !== s - 1) insOk = false;
+  let insOk = true; for (const [id, s] of ins) if ((await stock(1, id)) !== s - 1) insOk = false;
   ok(insOk, `cada consumible baja en la misma transacción (${ins.length} insumos)`);
   ok((await num('SELECT COUNT(*) FROM bitacora_acceso WHERE id_paciente = ?', [pac.id_paciente])) > 0, 'los accesos al expediente quedan en la bitácora');
   ok((await api(nut, 'POST', '/nutriologos/aplicaciones', { id_consulta })).s === 409, 'una segunda aplicación en la misma consulta se rechaza');
@@ -103,6 +103,14 @@ const H = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${Str
   console.log('Reglas del diagrama de modularidad');
   r = await api(rec, 'POST', '/recepcion/pacientes', { nombre: 'Prueba', apellido_paterno: 'Borrable', fecha_nacimiento: '1990-01-01', sexo: 'F', telefono: '8110000000' });
   const borrable = r.j.id_paciente;
+  ok(r.j.folio === 'CLD-' + String(borrable).padStart(5, '0'), 'al darlo de alta, el paciente recibe su folio: ' + r.j.folio);
+  const busca = async (t) => (await api(rec, 'GET', '/recepcion/pacientes?texto=' + encodeURIComponent(t))).j.map((x) => x.id_paciente);
+  ok((await busca(r.j.folio))[0] === borrable && (await busca(r.j.folio.toLowerCase().replace('-', ''))).includes(borrable) && (await busca(String(borrable)))[0] === borrable, 'se encuentra por folio completo, sin guion o solo con el número');
+  const lucia = await uno("SELECT id_paciente FROM paciente WHERE nombre = 'Lucía' LIMIT 1");
+  if (lucia) ok((await busca('lucia')).includes(lucia.id_paciente) && (await busca('LUCÍA')).includes(lucia.id_paciente), 'la búsqueda ignora acentos y mayúsculas (lucia, LUCÍA → Lucía)');
+  ok((await busca('Prueba Borrable')).includes(borrable) && (await busca('Borrable Prueba')).includes(borrable), 'se encuentra por nombre completo, en cualquier orden');
+  ok((await busca('8110000000')).includes(borrable) && !(await busca('Prueba Inexistentez')).includes(borrable), 'se encuentra por teléfono y no aparece con un apellido que no tiene');
+  ok((await num("SELECT COUNT(*) FROM paciente WHERE folio IS NULL")) === 0 && (await num("SELECT COUNT(*) FROM sucursal")) === 7, 'todos los pacientes tienen folio y la base trae las 7 sucursales');
   r = await api(rec, 'POST', '/recepcion/citas', { id_paciente: borrable, id_usuario: 4, fecha: (() => { const x = new Date(); x.setDate(x.getDate() + 3); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`; })(), hora: '09:00' });
   r = await api(rec, 'DELETE', '/recepcion/pacientes/' + borrable);
   ok(r.s === 200 && (await num('SELECT COUNT(*) FROM cita WHERE id_paciente = ?', [borrable])) === 0, 'eliminar paciente sin consultas borra también sus citas y recordatorios');
@@ -111,8 +119,8 @@ const H = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${Str
   r = await api(coo, 'POST', '/inventario/productos', { tipo_producto: 'shaker', nombre: 'Shaker prueba ' + Date.now(), color: 'verde' });
   const nuevo = r.j.id_producto;
   ok(r.s === 200 && (await num('SELECT COUNT(*) FROM existencia WHERE id_producto = ?', [nuevo])) === 0, 'el producto nuevo no entra a ninguna sucursal hasta «Dar de alta producto en la sucursal»');
-  r = await api(coo, 'POST', '/inventario/existencias', { id_sucursal: 2, id_producto: nuevo, stock_oficial: 4, stock_minimo: 2, punto_critico: 1 });
-  ok(r.s === 200 && (await stock(2, nuevo)) === 0, 'dado de alta en la sucursal, su stock actual empieza en 0');
+  r = await api(coo, 'POST', '/inventario/existencias', { id_sucursal: 1, id_producto: nuevo, stock_oficial: 4, stock_minimo: 2, punto_critico: 1 });
+  ok(r.s === 200 && (await stock(1, nuevo)) === 0, 'dado de alta en la sucursal, su stock actual empieza en 0');
   r = await api(coo, 'POST', `/inventario/productos/${nuevo}/activo`);
   ok(r.s === 200 && r.j.borrado === true, 'dar de baja un producto sin movimientos lo borra');
   r = await api(coo, 'POST', `/inventario/productos/13/activo`);
@@ -122,36 +130,36 @@ const H = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${Str
 
   console.log('Atomicidad: falla simulada justo antes del COMMIT');
   const prod = await uno(`SELECT e.id_producto, e.stock_actual FROM existencia e JOIN producto p ON p.id_producto = e.id_producto
-      WHERE e.id_sucursal = 2 AND p.tipo_producto IN ('suplemento_polvo','pastilla','shaker') AND e.stock_actual > 3 ORDER BY e.stock_actual DESC LIMIT 1`);
+      WHERE e.id_sucursal = 1 AND p.tipo_producto IN ('suplemento_polvo','pastilla','shaker') AND e.stock_actual > 3 ORDER BY e.stock_actual DESC LIMIT 1`);
   const movAntes = await num('SELECT COUNT(*) FROM movimiento');
   await api(coo, 'POST', '/demo/simular-falla', { activar: true });
   r = await api(nut, 'POST', '/inventario/ventas', { renglones: [{ id_producto: prod.id_producto, cantidad: 1 }] });
   ok(r.s === 500 && r.j.simulada, 'la venta falla a propósito: ' + r.j.error);
-  ok((await stock(2, prod.id_producto)) === Number(prod.stock_actual) && (await num('SELECT COUNT(*) FROM movimiento')) === movAntes, 'ROLLBACK completo: ni movimiento ni cambio de stock');
+  ok((await stock(1, prod.id_producto)) === Number(prod.stock_actual) && (await num('SELECT COUNT(*) FROM movimiento')) === movAntes, 'ROLLBACK completo: ni movimiento ni cambio de stock');
   r = await api(nut, 'POST', '/inventario/ventas', { renglones: [{ id_producto: prod.id_producto, cantidad: 1 }] });
-  ok(r.s === 200 && (await stock(2, prod.id_producto)) === Number(prod.stock_actual) - 1, 'la misma venta sin falla sí se registra');
+  ok(r.s === 200 && (await stock(1, prod.id_producto)) === Number(prod.stock_actual) - 1, 'la misma venta sin falla sí se registra');
   r = await api(nut, 'POST', '/inventario/ventas', { renglones: [{ id_producto: prod.id_producto, cantidad: 99999 }] });
   ok(r.s === 400, 'una venta mayor al stock se rechaza: ' + r.j.error);
 
   console.log('Concurrencia: 8 ventas simultáneas del mismo producto');
-  const s0 = await stock(2, prod.id_producto);
+  const s0 = await stock(1, prod.id_producto);
   const n = Math.max(0, Math.min(8, s0 - 3));   // deja stock para las pruebas siguientes
   const res = await Promise.all(Array.from({ length: n }, () => api(nut, 'POST', '/inventario/ventas', { renglones: [{ id_producto: prod.id_producto, cantidad: 1 }] })));
   const buenas = res.filter((x) => x.s === 200).length;
-  ok((await stock(2, prod.id_producto)) === s0 - buenas, `${buenas} ventas confirmadas y el stock bajó exactamente ${buenas} (${s0} → ${await stock(2, prod.id_producto)})`);
+  ok((await stock(1, prod.id_producto)) === s0 - buenas, `${buenas} ventas confirmadas y el stock bajó exactamente ${buenas} (${s0} → ${await stock(1, prod.id_producto)})`);
 
   console.log('Merma → aprobación');
-  const pm = await stock(2, prod.id_producto);
+  const pm = await stock(1, prod.id_producto);
   r = await api(nut, 'POST', '/inventario/mermas', { id_producto: prod.id_producto, cantidad: 1, causa: 'dano', motivo: 'Prueba automática' });
-  ok(r.s === 200 && (await stock(2, prod.id_producto)) === pm, 'la merma queda pendiente y no cambia el stock');
+  ok(r.s === 200 && (await stock(1, prod.id_producto)) === pm, 'la merma queda pendiente y no cambia el stock');
   r = await api(coo, 'POST', `/inventario/ajustes/${r.j.id_movimiento}/aprobar`);
-  ok(r.s === 200 && (await stock(2, prod.id_producto)) === pm - 1, 'al aprobarla, el stock baja 1');
+  ok(r.s === 200 && (await stock(1, prod.id_producto)) === pm - 1, 'al aprobarla, el stock baja 1');
 
   console.log('Conteo, solicitud y recepción (OE7)');
   const plantilla = (await api(nut, 'GET', '/inventario/conteos/plantilla')).j;
   const uuid = crypto.randomUUID();
   const ren = [];
-  for (const p of plantilla) ren.push({ id_producto: p.id_producto, stock_fisico: await stock(2, p.id_producto) });
+  for (const p of plantilla) ren.push({ id_producto: p.id_producto, stock_fisico: await stock(1, p.id_producto) });
   const sube = ren.find((x) => x.stock_fisico >= 0); sube.stock_fisico += 2;
   const pedido = plantilla.filter((p) => p.tipo_producto === 'medicamento').slice(0, 2).map((p) => ({ id_producto: p.id_producto, cantidad: 5 }));
   const fechaConteo = `2030-${String(1 + Math.floor(Math.random() * 12)).padStart(2, '0')}-${String(1 + Math.floor(Math.random() * 28)).padStart(2, '0')}`;
@@ -160,11 +168,11 @@ const H = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${Str
   const id_conteo = r.j.id_conteo;
   r = await api(nut, 'POST', '/inventario/conteos', { uuid_cliente: uuid, renglones: ren });
   ok(r.j.duplicado === true && r.j.id_conteo === id_conteo, 'el reenvío con el mismo uuid_cliente no duplica');
-  const p0 = await stock(2, sube.id_producto);
+  const p0 = await stock(1, sube.id_producto);
   const pend = await consulta(`SELECT id_movimiento FROM ajuste WHERE id_conteo = ? AND estado = 'pendiente'`, [id_conteo]);
-  ok(pend.length === 1 && (await stock(2, sube.id_producto)) === p0, 'el sistema crea 1 ajuste pendiente del conteo y el stock no cambia todavía');
+  ok(pend.length === 1 && (await stock(1, sube.id_producto)) === p0, 'el sistema crea 1 ajuste pendiente del conteo y el stock no cambia todavía');
   r = await api(coo, 'POST', `/inventario/ajustes/${pend[0].id_movimiento}/aprobar`);
-  ok(r.s === 200 && (await stock(2, sube.id_producto)) === p0 + 2, 'aprobar el ajuste del conteo suma la diferencia');
+  ok(r.s === 200 && (await stock(1, sube.id_producto)) === p0 + 2, 'aprobar el ajuste del conteo suma la diferencia');
   const sol = (await api(coo, 'GET', '/inventario/solicitudes?estado=enviada')).j.find((s) => s.id_conteo === id_conteo);
   // si hay otra solicitud confirmada sin recibir, la App vería esa primero; se surte antes de seguir
   r = await api(coo, 'POST', `/inventario/solicitudes/${sol.id_solicitud}/confirmar`, { autorizadas: { [pedido[0].id_producto]: 4 } });
@@ -179,9 +187,9 @@ const H = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${Str
   ok(dif === 1, 'la recepción detecta 1 diferencia contra lo autorizado (llegaron 3 de 4)');
   r = await api(nut, 'POST', '/inventario/recepciones', { uuid_cliente: uuidR, id_solicitud: sol.id_solicitud, renglones: renR });
   ok(r.j.duplicado === true, 'el reenvío de la recepción tampoco duplica');
-  const sAntes = []; for (const x of renR) sAntes.push(await stock(2, x.id_producto));
+  const sAntes = []; for (const x of renR) sAntes.push(await stock(1, x.id_producto));
   r = await api(coo, 'POST', `/inventario/recepciones/${id_rec}/validar`);
-  let sube2 = true; for (let i = 0; i < renR.length; i++) if ((await stock(2, renR[i].id_producto)) !== sAntes[i] + renR[i].cantidad_recibida) sube2 = false;
+  let sube2 = true; for (let i = 0; i < renR.length; i++) if ((await stock(1, renR[i].id_producto)) !== sAntes[i] + renR[i].cantidad_recibida) sube2 = false;
   ok(r.s === 200 && sube2, 'validar la recepción registra la entrada y suma el stock');
   ok((await uno('SELECT estado FROM solicitud_mercancia WHERE id_solicitud = ?', [sol.id_solicitud])).estado === 'surtida', 'la solicitud queda surtida');
   ok((await api(coo, 'POST', `/inventario/recepciones/${id_rec}/validar`)).s === 409, 'no se puede validar dos veces');

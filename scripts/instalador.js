@@ -88,6 +88,7 @@ async function instalarPrueba(c, n, log) {
     if (ocupada.length) continue;
     const [pa] = await c.query(`INSERT INTO paciente (nombre, apellido_paterno, apellido_materno, fecha_nacimiento, sexo, telefono, canal_captacion, fecha_registro)
                                 VALUES (?, ?, ?, ?, ?, ?, 'Recomendación', ?)`, [...x, `81 5${String(100 + i).padStart(3, '0')} 4${String(200 + i).padStart(3, '0')}`, f]);
+    await c.query('UPDATE paciente SET folio = ? WHERE id_paciente = ?', ['CLD-' + String(pa.insertId).padStart(5, '0'), pa.insertId]);
     const [r] = await c.query(`INSERT INTO cita (id_paciente, id_sucursal, id_usuario, fecha, hora, estado) VALUES (?, ?, ?, ?, '12:30:00', 'confirmada')`, [pa.insertId, nu.id_sucursal, nu.id_usuario, f]);
     await c.query(`INSERT INTO recordatorio (id_cita, mensaje, estado, fecha_envio) VALUES (?, ?, 'enviado', ?)`, [r.insertId, `Hola ${x[0]}, te esperamos hoy a las 12:30 para tu primera consulta en CLIDEP.`, `${f} 09:00:00`]);
     nuevos++;

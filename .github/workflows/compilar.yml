@@ -44,6 +44,7 @@ jobs:
         run: |
           for b in clidep clidep_prueba; do
             mysql -h 127.0.0.1 -uroot -pclidep-ci -e "ALTER TABLE $b.medicion DROP CHECK ck_medicion_4, DROP CHECK ck_medicion_5, DROP COLUMN peso_kg, DROP COLUMN porcentaje_musculo"
+            mysql -h 127.0.0.1 -uroot -pclidep-ci -e "ALTER TABLE $b.paciente DROP INDEX uq_paciente_folio, DROP COLUMN folio; UPDATE $b.sucursal SET nombre = 'Medical' WHERE nombre = 'Apodaca 1'; DELETE FROM $b.sucursal WHERE nombre IN ('Apodaca 2','Apodaca 3','San Nicolás','Escobedo','Cumbres','Mitras')"
           done
       - name: Compilar y arrancar el servidor
         run: |
@@ -55,6 +56,7 @@ jobs:
         run: |
           for b in clidep clidep_prueba; do
             mysql -h 127.0.0.1 -uroot -pclidep-ci -N -e "SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA='$b' AND TABLE_NAME='medicion' AND COLUMN_NAME IN ('peso_kg','porcentaje_musculo')" | grep -qx 2 || { echo "La base $b no se actualizó"; exit 1; }
+            mysql -h 127.0.0.1 -uroot -pclidep-ci -N -e "SELECT (SELECT COUNT(*) FROM $b.paciente WHERE folio IS NULL) = 0 AND (SELECT COUNT(*) FROM $b.sucursal) = 7 AND (SELECT COUNT(*) FROM $b.sucursal WHERE nombre = 'Medical') = 0" | grep -qx 1 || { echo "La base $b no recibió folios o sucursales"; exit 1; }
           done
       - name: Correr las pruebas
         run: node prueba/transacciones.js

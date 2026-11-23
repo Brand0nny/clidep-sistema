@@ -5,7 +5,7 @@
 const express = require('express');
 const { q, uno, transaccion, ErrorNegocio, hoy, ahora, sumarDias } = require('../../bd');
 const { permiso } = require('../../auth');
-const { r, req1, limpiar, sucursalDe } = require('../../util');
+const { r, req1, limpiar, sucursalDe, folioDe, filtroPaciente } = require('../../util');
 
 const api = express.Router();
 const PAC = permiso('recepcion.pacientes', 'app.pacientes');
@@ -13,7 +13,7 @@ const AGE = permiso('recepcion.agenda_de_citas', 'app.agenda_de_citas', 'nutriol
 const REC = permiso('recepcion.recordatorios_y_recuperacion', 'app.recordatorios_y_recuperacion');
 
 // Ficha de Recepción: datos generales y de contacto, nunca datos médicos.
-const FICHA = `p.id_paciente, p.nombre, p.apellido_paterno, p.apellido_materno, p.fecha_nacimiento, p.sexo, p.ocupacion, p.turno,
+const FICHA = `p.id_paciente, p.folio, p.nombre, p.apellido_paterno, p.apellido_materno, p.fecha_nacimiento, p.sexo, p.ocupacion, p.turno,
   p.telefono, p.correo, p.emergencia_nombre, p.emergencia_telefono, p.canal_captacion, p.fecha_registro, p.es_colaborador, p.convenio, p.activo,
   v.tipo_paciente, v.edad, v.ultima_cita, v.proxima_cita`;
 const CAMPOS = ['nombre', 'apellido_paterno', 'apellido_materno', 'fecha_nacimiento', 'sexo', 'ocupacion', 'turno', 'telefono', 'correo',
@@ -21,11 +21,11 @@ const CAMPOS = ['nombre', 'apellido_paterno', 'apellido_materno', 'fecha_nacimie
 
 // ---- 1.1 Pacientes
 api.get('/pacientes', permiso('recepcion.pacientes', 'app.pacientes', 'nutriologos.consulta_y_mediciones', 'nutriologos.expediente_clinico', 'nutriologos.protocolos_y_dosis', 'nutriologos.aplicacion_de_inyectables', 'nutriologos.historial_del_paciente', 'inventario.movimientos', 'inventario.reportes', 'nucleo.bitacora_de_acceso'), r(async (req) => {
-  const t = `%${(req.query.texto || '').trim()}%`;
+  const f = filtroPaciente(req.query.texto);
   return q(`SELECT ${FICHA} FROM paciente p JOIN v_tipo_paciente v ON v.id_paciente = p.id_paciente
-             WHERE (p.nombre LIKE ? OR p.apellido_paterno LIKE ? OR p.apellido_materno LIKE ? OR p.telefono LIKE ?)
+             WHERE ${f.w}
                ${req.query.activo === '0' ? 'AND p.activo = 0' : req.query.activo === 'todos' ? '' : 'AND p.activo = 1'}
-             ORDER BY p.nombre, p.apellido_paterno LIMIT 60`, [t, t, t, t]);
+             ORDER BY ${f.orden}p.nombre, p.apellido_paterno LIMIT 60`, f.v);
 }));
 api.get('/pacientes/:id', PAC, r(async (req) => {
   const p = await uno(`SELECT ${FICHA} FROM paciente p JOIN v_tipo_paciente v ON v.id_paciente = p.id_paciente WHERE p.id_paciente = ?`, [req.params.id]);
@@ -38,7 +38,10 @@ api.post('/pacientes', PAC, r(async (req) => {
   return transaccion('Dar de alta paciente', req.usuario, async (c) => {
     const dup = await c.uno('SELECT id_paciente FROM paciente WHERE telefono = ? AND nombre = ? AND apellido_paterno = ?', [d.telefono, d.nombre, d.apellido_paterno]);
     if (dup) throw new ErrorNegocio('Ya existe un paciente con ese nombre y teléfono.', 409);
-    return { id_paciente: await c.insertar('paciente', { ...d, fecha_registro: hoy() }) };
+    const id_paciente = await c.insertar('paciente', { ...d, fecha_registro: hoy() });
+    const folio = folioDe(id_paciente);
+    await c.q('UPDATE paciente SET folio = ? WHERE id_paciente = ?', [folio, id_paciente]);
+    return { id_paciente, folio };
   });
 }));
 api.put('/pacientes/:id', PAC, r(async (req) => {
@@ -78,7 +81,7 @@ api.delete('/pacientes/:id', permiso('recepcion.pacientes'), r(async (req) => tr
 
 // ---- 1.2 Agenda de citas
 const CITA = `c.id_cita, c.id_paciente, c.id_sucursal, c.id_usuario, c.fecha, c.hora, c.estado,
-  p.nombre, p.apellido_paterno, p.apellido_materno, p.telefono, u.nombre_completo AS nutriologo,
+  p.folio, p.nombre, p.apellido_paterno, p.apellido_materno, p.telefono, u.nombre_completo AS nutriologo,
   co.id_consulta, co.estado AS estado_consulta, rec.estado AS estado_recordatorio, rec.id_recordatorio, v.tipo_paciente,
   (SELECT p2.nombre FROM protocolo pr JOIN equivalencia_dosis e ON e.id_equivalencia = pr.id_equivalencia JOIN producto p2 ON p2.id_producto = e.id_producto
     WHERE pr.id_paciente = c.id_paciente AND pr.estado = 'activo' LIMIT 1) AS aplica_producto,
@@ -189,7 +192,7 @@ api.post('/recordatorios/:id/enviado', REC, r(async (req) => transaccion('Confir
   return { ok: true };
 })));
 api.get('/abandono', REC, r(async () => q(
-  `SELECT v.id_paciente, p.nombre, p.apellido_paterno, p.apellido_materno, p.telefono, v.ultima_cita,
+  `SELECT v.id_paciente, p.folio, p.nombre, p.apellido_paterno, p.apellido_materno, p.telefono, v.ultima_cita,
           (SELECT COUNT(*) FROM intento_recuperacion i WHERE i.id_paciente = v.id_paciente) AS intentos,
           (SELECT i.resultado FROM intento_recuperacion i WHERE i.id_paciente = v.id_paciente ORDER BY i.fecha_intento DESC, i.id_intento DESC LIMIT 1) AS ultimo_resultado
      FROM v_tipo_paciente v JOIN paciente p ON p.id_paciente = v.id_paciente

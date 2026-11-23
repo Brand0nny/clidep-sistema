@@ -200,7 +200,7 @@ function Escritorio({ usuario, setUsuario, onSalir }) {
           <div className="barra-der">
             {puedeBuscarPaciente && (
               <form className="buscar-paciente" onSubmit={buscarPaciente} role="search">
-                <Buscar tam={16} /><input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar paciente por nombre o teléfono" aria-label="Buscar paciente" />
+                <Buscar tam={16} /><input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar paciente por folio o nombre" aria-label="Buscar paciente" />
               </form>
             )}
             {baseActual() === 'prueba' && <Demo />}

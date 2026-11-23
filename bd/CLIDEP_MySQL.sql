@@ -115,6 +115,7 @@ CREATE TABLE aviso (
 -- Superclase. El tipo (primera vez, seguimiento, abandono) es derivado: vista v_tipo_paciente. Incluye la subclase parcial Colaborador (es_colaborador, convenio) y los datos médicos 1:1 (tipo_sangre). activo = 0: dado de baja, ya no se le contacta pero su expediente se conserva. canal_captacion y convenio: por confirmar
 CREATE TABLE paciente (
   id_paciente INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  folio VARCHAR(12) NULL COMMENT 'Llave para buscar al paciente y su expediente (CLD-00045). Se asigna al darlo de alta, en la misma transacción',
   nombre VARCHAR(60) NOT NULL,
   apellido_paterno VARCHAR(60) NOT NULL,
   apellido_materno VARCHAR(60) NULL,
@@ -133,6 +134,7 @@ CREATE TABLE paciente (
   tipo_sangre VARCHAR(3) NULL,
   activo BOOLEAN NOT NULL DEFAULT TRUE,
   PRIMARY KEY (id_paciente),
+  CONSTRAINT uq_paciente_folio UNIQUE (folio),
   CONSTRAINT ck_paciente_1 CHECK (sexo IN ('F', 'M')),
   CONSTRAINT ck_paciente_2 CHECK (turno IS NULL OR turno IN ('matutino', 'vespertino')),
   CONSTRAINT ck_paciente_3 CHECK (convenio IS NULL OR es_colaborador = 1),
