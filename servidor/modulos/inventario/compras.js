@@ -85,7 +85,7 @@ api.get('/recepciones', P('inventario.recepcion_de_mercancia', 'app.recepcion_de
 api.get('/recepciones/:id', P('inventario.recepcion_de_mercancia', 'app.recepcion_de_mercancia'), r(async (req) => ({
   recepcion: await uno(`SELECT r.*, s.nombre AS sucursal, u.nombre_completo AS nutriologo FROM recepcion r JOIN sucursal s ON s.id_sucursal = r.id_sucursal
                          JOIN usuario u ON u.id_usuario = r.id_usuario WHERE r.id_recepcion = ?`, [req.params.id]),
-  detalle: await q(`SELECT d.*, p.nombre AS producto, p.unidad_base, l.codigo AS lote, l.fecha_caducidad FROM detalle_recepcion d JOIN producto p ON p.id_producto = d.id_producto
+  detalle: await q(`SELECT d.*, p.nombre AS producto, p.unidad_base, p.tipo_producto, l.codigo AS lote, l.fecha_caducidad FROM detalle_recepcion d JOIN producto p ON p.id_producto = d.id_producto
                      LEFT JOIN lote l ON l.id_lote = d.id_lote WHERE d.id_recepcion = ? ORDER BY (d.diferencia = 0), d.renglon`, [req.params.id]),
   evidencias: await q('SELECT * FROM evidencia_fotografica WHERE id_recepcion = ? ORDER BY id_evidencia', [req.params.id]),
 })));
@@ -139,7 +139,12 @@ api.put('/recepciones/:id', P('app.recepcion_de_mercancia'), r(async (req) => tr
   if (!rc || rc.estado !== 'devuelta') throw new ErrorNegocio('Solo se corrige una recepción devuelta.');
   await c.q('DELETE FROM detalle_recepcion WHERE id_recepcion = ?', [rc.id_recepcion]);
   await guardarDetalleRecepcion(c, rc.id_recepcion, rc.id_solicitud, req.body.renglones || []);
+  // Al corregir, la nutrióloga puede quitar fotos que no sirvieron y tomar otras; la entrega no puede quedar sin fotos.
+  const quitar = (req.body.quitar_evidencias || []).map(Number).filter((x) => Number.isInteger(x) && x > 0);
+  if (quitar.length) await c.q(`DELETE FROM evidencia_fotografica WHERE id_recepcion = ? AND id_evidencia IN (${quitar.map(() => '?').join(', ')})`, [rc.id_recepcion, ...quitar]);
   for (const url of req.body.evidencias || []) await c.insertar('evidencia_fotografica', { id_recepcion: rc.id_recepcion, url_archivo: url, fecha_subida: ahora() });
+  const fotos = await c.uno('SELECT COUNT(*) AS n FROM evidencia_fotografica WHERE id_recepcion = ?', [rc.id_recepcion]);
+  if (!Number(fotos.n)) throw new ErrorNegocio('La entrega necesita al menos una foto.');
   await c.q(`UPDATE recepcion SET estado = 'capturada', motivo_devolucion = NULL WHERE id_recepcion = ?`, [rc.id_recepcion]);
   await avisos.aCoordinadora(c, { motivo: 'Recepción por validar', mensaje: 'Se reenvió una recepción corregida.', proceso: '3.0', fecha_hora: ahora() });
   return { ok: true };

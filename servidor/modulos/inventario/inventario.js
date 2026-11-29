@@ -347,6 +347,8 @@ api.put('/conteos/:id', P('app.conteo_semanal_y_solicitud'), r(async (req) => tr
   const ex = await S.bloquear(c, ct.id_sucursal, (req.body.renglones || []).map((x) => x.id_producto));
   for (const x of req.body.renglones || []) {
     await c.q('UPDATE detalle_conteo SET stock_fisico = ?, stock_sistema = ? WHERE id_conteo = ? AND id_producto = ?', [entero(x.stock_fisico, 'El conteo', { min: 0 }), ex[x.id_producto].stock_actual, ct.id_conteo, x.id_producto]);
+    // Foto nueva del producto: la coordinadora ve la más reciente; la anterior queda en el historial.
+    if (x.foto) await c.insertar('foto_conteo', { id_conteo: ct.id_conteo, id_producto: x.id_producto, url_archivo: x.foto, fecha_subida: ahora() });
   }
   const cuando = ahora();
   const n = await ajustesDelConteo(c, ct.id_conteo, ct.id_sucursal, req.usuario, cuando);

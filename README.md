@@ -40,8 +40,8 @@ antes del COMMIT) y «Simular sin señal» de la App móvil **solo existen en la
 1. En la computadora que será el **servidor**: instala **MySQL Server 8** (con su contraseña de `root`).
 2. Genera el instalador una sola vez (en cualquier computadora con Windows e internet): doble clic en **`generar-exe.bat`**
    (necesita Node.js 20 o más reciente). Deja en `instaladores/`:
-   - `Sistema-CLIDEP-Instalador-3.2.1.exe` (instala con accesos directos) y
-   - `Sistema-CLIDEP-Portable-3.2.1.exe` (se abre sin instalar).
+   - `Sistema-CLIDEP-Instalador-3.2.2.exe` (instala con accesos directos) y
+   - `Sistema-CLIDEP-Portable-3.2.2.exe` (se abre sin instalar).
    Equivale a `npm install` y `npm run exe`.
 3. Instala y abre el sistema. La primera vez pregunta cómo trabajará esa computadora:
    - **Esta computadora es el servidor**: pide la conexión a MySQL, la cuenta del administrador y si se instala la base de prueba; crea las bases
@@ -58,7 +58,7 @@ fotos se guardan en `%APPDATA%\Sistema CLIDEP` (menú Ayuda › Carpeta de datos
 ## 3. App móvil (APK para Android)
 
 1. En una computadora con **Android Studio** instalado (trae Java y el SDK de Android; ábrelo una vez para que termine de descargar el SDK):
-   doble clic en **`generar-apk.bat`** (o `npm run apk`). Deja `instaladores/CLIDEP-App-movil-3.2.1.apk`.
+   doble clic en **`generar-apk.bat`** (o `npm run apk`). Deja `instaladores/CLIDEP-App-movil-3.2.2.apk`.
 2. Copia el APK al celular y ábrelo (Android pide permitir instalar apps de ese origen).
 3. La primera vez la app pide la **dirección del servidor** (la del punto 2.4). El celular debe estar en la misma red Wi-Fi que el servidor,
    o el servidor debe estar en la nube.

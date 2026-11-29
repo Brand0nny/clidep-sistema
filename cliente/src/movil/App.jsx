@@ -715,30 +715,43 @@ function Pendientes({ tipo }) {
   useEffect(() => S.escuchar(() => set((x) => x + 1)), []);
   return S.cola().filter((x) => x.ruta.includes(tipo)).map((x) => <Aviso key={x.uuid_cliente} tipo={x.error ? 'rojo' : 'ambar'} titulo={x.titulo}><p>{x.error ? 'No se pudo enviar: ' + x.error : 'Guardado en el celular; se enviará al haber señal.'}</p></Aviso>);
 }
+// Submenú «Corregir y reenviar recepción»: cantidades, lote y caducidad, y las fotos (quitar las que no sirvieron, tomar otras).
 function CorregirRecepcion({ ctx, recepcion: r }) {
   const det = useDatos(() => get('/inventario/recepciones/' + r.id_recepcion), [r.id_recepcion]);
   const [ren, setRen] = useState({});
+  const [nuevas, setNuevas] = useState([]);    // fotos tomadas ahora (referencias del celular)
+  const [quitar, setQuitar] = useState([]);    // fotos ya enviadas que se quitan (id_evidencia)
   const toast = useToast();
   if (!det.datos) return espera(det);
   const valor = (dd, k) => (ren[dd.id_producto] && ren[dd.id_producto][k] !== undefined ? ren[dd.id_producto][k] : k === 'cantidad_recibida' ? dd.cantidad_recibida : k === 'lote_codigo' ? dd.lote || '' : dd.fecha_caducidad ? String(dd.fecha_caducidad).slice(0, 10) : '');
   const cambia = (id, k, v) => setRen({ ...ren, [id]: { ...(ren[id] || {}), [k]: v } });
+  const enviadas = (det.datos.evidencias || []).filter((e) => !quitar.includes(e.id_evidencia));
+  const total = enviadas.length + nuevas.length;
   return (<>
     <Aviso tipo="rojo" titulo="Motivo de la devolución"><p>{r.motivo_devolucion}</p></Aviso>
+    <div className="m-tira-caja">
+      <div className="m-tira">
+        <TomarFoto className="m-tomar" listo={(ref) => setNuevas((fs) => [...fs, ref])}><Camara tam={24} />Tomar foto</TomarFoto>
+        {nuevas.map((f, i) => <figure key={f.slice(0, 60) + i} className="nueva"><Foto f={f} alt={`Foto nueva ${i + 1}`} /><button onClick={() => setNuevas((fs) => fs.filter((_, j) => j !== i))} aria-label={`Quitar la foto nueva ${i + 1}`}><Cerrar tam={16} /></button></figure>)}
+        {enviadas.map((e, i) => <figure key={e.id_evidencia}><Foto f={e.url_archivo} alt={`Foto enviada ${i + 1}`} /><button onClick={() => setQuitar((q) => [...q, e.id_evidencia])} aria-label={`Quitar la foto enviada ${i + 1}`}><Cerrar tam={16} /></button></figure>)}
+      </div>
+      <small>{quitar.length || nuevas.length ? `${total === 1 ? 'Se queda 1 foto' : `Se quedan ${total} fotos`}${quitar.length ? `; quitaste ${quitar.length}` : ''}.` : 'Quita las fotos que no sirvieron y toma otras.'}{quitar.length > 0 && <> <button className="m-enlace en-linea" onClick={() => setQuitar([])}>Recuperar las quitadas</button></>}</small>
+    </div>
     <ul className="m-productos">
       {det.datos.detalle.map((dd) => (
         <li key={dd.renglon} className="m-producto corregir">
           <b>{dd.producto}</b>
           <span className="m-producto-estado">Esperado: {dd.cantidad_esperada}</span>
           <Contador valor={valor(dd, 'cantidad_recibida')} etiqueta={dd.producto} cambiar={(c) => cambia(dd.id_producto, 'cantidad_recibida', c)} />
-          <div className="m-lote">
+          {(dd.tipo_producto === 'medicamento' || valor(dd, 'lote_codigo')) && <div className="m-lote">
             <Campo t="Lote"><input value={valor(dd, 'lote_codigo')} onChange={(e) => cambia(dd.id_producto, 'lote_codigo', e.target.value)} /></Campo>
             <Campo t="Caducidad"><input type="date" value={valor(dd, 'fecha_caducidad')} onChange={(e) => cambia(dd.id_producto, 'fecha_caducidad', e.target.value)} /></Campo>
-          </div>
+          </div>}
         </li>
       ))}
     </ul>
-    <Pie><button className="m-btn prim" onClick={async () => {
-      try { await S.encolar({ uuid_cliente: uuid(), metodo: 'PUT', ruta: '/inventario/recepciones/' + r.id_recepcion, titulo: 'Corrección de recepción', cuerpo: { renglones: det.datos.detalle.map((dd) => ({ id_producto: dd.id_producto, cantidad_recibida: valor(dd, 'cantidad_recibida'), lote_codigo: valor(dd, 'lote_codigo') || null, fecha_caducidad: valor(dd, 'fecha_caducidad') || null, observaciones: dd.observaciones })) } }); } catch (e) { toast(e.message, 'error'); return; }
+    <Pie errores={total ? [] : ['Deja al menos una foto de la entrega.']}><button className="m-btn prim" disabled={!total} onClick={async () => {
+      try { await S.encolar({ uuid_cliente: uuid(), metodo: 'PUT', ruta: '/inventario/recepciones/' + r.id_recepcion, titulo: 'Corrección de recepción', cuerpo: { renglones: det.datos.detalle.map((dd) => ({ id_producto: dd.id_producto, cantidad_recibida: valor(dd, 'cantidad_recibida'), lote_codigo: valor(dd, 'lote_codigo') || null, fecha_caducidad: valor(dd, 'fecha_caducidad') || null, observaciones: dd.observaciones })), evidencias: nuevas, quitar_evidencias: quitar } }); } catch (e) { toast(e.message, 'error'); return; }
       toast(S.sinSenal() ? 'Sin señal: la corrección quedó guardada y se enviará sola.' : 'Corrección enviada a la coordinadora.'); ctx.volver();
     }}>Corregir y reenviar</button></Pie>
   </>);
@@ -883,17 +896,30 @@ function ModificarSolicitud({ ctx, solicitud: s }) {
     <Pie><Boton texto="Guardar cambios" exito="Solicitud modificada." hacer={() => put('/inventario/solicitudes/' + s.id_solicitud, { renglones: det.datos.detalle.map((x) => ({ id_producto: x.id_producto, cantidad: val(x) })) })} despues={ctx.volver} /></Pie>
   </>);
 }
-// Submenú «Corregir y reenviar conteo».
+// Submenú «Corregir y reenviar conteo»: cantidad y, si hace falta, otra foto del producto.
 function CorregirConteo({ ctx, conteo: ct }) {
   const det = useDatos(() => get('/inventario/conteos/' + ct.id_conteo), [ct.id_conteo]);
   const [c, setC] = useState({});
+  const [fotos, setFotos] = useState({});    // id_producto → foto nueva (referencia del celular)
   const toast = useToast();
   if (!det.datos) return espera(det);
   const val = (x) => (c[x.id_producto] !== undefined ? c[x.id_producto] : x.stock_fisico);
   return (<>
     <Aviso tipo="rojo" titulo="Motivo de la devolución"><p>{ct.motivo_devolucion}</p></Aviso>
-    <ul className="m-productos">{det.datos.detalle.map((x) => <li key={x.id_producto} className="m-producto corregir"><b>{x.producto}</b><span className="m-producto-estado">Contaste {x.stock_fisico}</span><Contador valor={val(x)} etiqueta={x.producto} cambiar={(v) => setC({ ...c, [x.id_producto]: v })} /></li>)}</ul>
-    <Pie><button className="m-btn prim" onClick={async () => { try { await S.encolar({ uuid_cliente: uuid(), metodo: 'PUT', ruta: '/inventario/conteos/' + ct.id_conteo, titulo: 'Corrección de conteo', cuerpo: { renglones: det.datos.detalle.map((x) => ({ id_producto: x.id_producto, stock_fisico: val(x) })) } }); } catch (e) { toast(e.message, 'error'); return; } toast(S.sinSenal() ? 'Sin señal: la corrección quedó guardada y se enviará sola.' : 'Corrección enviada a la coordinadora.'); ctx.volver(); }}>Corregir y reenviar</button></Pie>
+    <p className="m-nota">Toca la foto de un producto para tomarla otra vez.</p>
+    <ul className="m-productos">{det.datos.detalle.map((x) => {
+      const nueva = fotos[x.id_producto];
+      const f = nueva || x.foto;
+      return (
+        <li key={x.id_producto} className={'m-producto conteo ' + (nueva ? 'completo' : '')}>
+          <TomarFoto className="m-foto-producto" listo={(ref) => setFotos((fs) => ({ ...fs, [x.id_producto]: ref }))}>{f ? <Foto f={f} alt={`Foto de ${x.producto}`} /> : <Camara tam={22} />}<span className="m-oculto">{f ? 'Tomar otra foto' : 'Tomar foto'} de {x.producto}</span></TomarFoto>
+          <b>{x.producto}</b>
+          <span className="m-producto-estado">{nueva ? `Contaste ${x.stock_fisico}, foto nueva` : `Contaste ${x.stock_fisico}`}</span>
+          <Contador valor={val(x)} etiqueta={x.producto} cambiar={(v) => setC({ ...c, [x.id_producto]: v })} />
+        </li>
+      );
+    })}</ul>
+    <Pie><button className="m-btn prim" onClick={async () => { try { await S.encolar({ uuid_cliente: uuid(), metodo: 'PUT', ruta: '/inventario/conteos/' + ct.id_conteo, titulo: 'Corrección de conteo', cuerpo: { renglones: det.datos.detalle.map((x) => ({ id_producto: x.id_producto, stock_fisico: val(x), ...(fotos[x.id_producto] ? { foto: fotos[x.id_producto] } : {}) })) } }); } catch (e) { toast(e.message, 'error'); return; } toast(S.sinSenal() ? 'Sin señal: la corrección quedó guardada y se enviará sola.' : 'Corrección enviada a la coordinadora.'); ctx.volver(); }}>Corregir y reenviar</button></Pie>
   </>);
 }
 
@@ -966,7 +992,7 @@ export const DIAGRAMA = {
   'app.pacientes': { consultar_pacientes: 'Pacientes (buscador)', alta_paciente: 'Pacientes › Dar de alta paciente', modificar_contacto: 'Paciente › Corregir teléfono o correo' },
   'app.agenda_de_citas': { agenda_dia: 'Agenda (horario del día)', agendar: 'Agenda › Agendar cita / Cambiar día u hora', estado_cita: 'Agenda › palomita, o la hoja de la cita' },
   'app.recordatorios_y_recuperacion': { consultar_recordatorios: 'Recordar › Recordatorios', enviar_whatsapp: 'Recordar › Mandar', confirmar_envio: 'Recordar › «¿Ya lo mandaste?» / Ya lo mandé', abandono: 'Recordar › Dejaron de venir', registrar_intento: 'Dejaron de venir › hoja del paciente' },
-  'app.recepcion_de_mercancia': { cantidad_esperada: 'Entrega (esperado por producto)', capturar_productos: 'Entrega (palomita y contador)', capturar_lote: 'Entrega (lote y caducidad del medicamento)', evidencia: 'Entrega (fotos de la caja)', mis_recepciones: 'Entrega › Entregas anteriores', corregir_recepcion: 'Entrega › Corregir la entrega' },
-  'app.conteo_semanal_y_solicitud': { mis_conteos: 'Conteo › Conteos y solicitudes', registrar_conteo: 'Conteo (contador)', foto_producto: 'Conteo (cámara en cada producto)', armar_solicitud: 'Conteo › Pedir mercancía', modificar_solicitud: 'Conteos y solicitudes › solicitud enviada', corregir_conteo: 'Conteo › Corregir el conteo' },
+  'app.recepcion_de_mercancia': { cantidad_esperada: 'Entrega (esperado por producto)', capturar_productos: 'Entrega (palomita y contador)', capturar_lote: 'Entrega (lote y caducidad del medicamento)', evidencia: 'Entrega (fotos de la caja)', mis_recepciones: 'Entrega › Entregas anteriores', corregir_recepcion: 'Entrega › Corregir la entrega (cantidades, lote y fotos)' },
+  'app.conteo_semanal_y_solicitud': { mis_conteos: 'Conteo › Conteos y solicitudes', registrar_conteo: 'Conteo (contador)', foto_producto: 'Conteo (cámara en cada producto)', armar_solicitud: 'Conteo › Pedir mercancía', modificar_solicitud: 'Conteos y solicitudes › solicitud enviada', corregir_conteo: 'Conteo › Corregir el conteo (cantidades y fotos)' },
   'app.envio_y_sincronizacion': { guardado_sin_senal: 'Aviso de señal / Cuenta › Envíos guardados', reenvio_automatico: 'Automático; se ve en Envíos guardados' },
 };

@@ -2,6 +2,7 @@
 // localStorage tiene poco espacio (unos 5 MB) y unas cuantas fotos lo llenan; IndexedDB guarda cientos.
 // Una foto guardada se referencia como «local:<id>»; si IndexedDB no existe, se usa la foto en texto (data:).
 import { useEffect, useState } from 'react';
+import { esApk, servidorActual } from '../api.js';
 
 const BD = 'clidep_fotos';
 let bd = null;
@@ -58,10 +59,12 @@ export async function limpiar(enUso) {
 }
 
 // <img> para una foto local o normal.
+// Una foto que ya está en el servidor («/fotos/…»): en la App instalada hay que pedirla a la dirección del servidor.
+const completa = (ref) => (typeof ref === 'string' && ref.startsWith('/') && esApk() ? servidorActual() + ref : ref);
 export function useFoto(ref) {
-  const [src, setSrc] = useState(esLocal(ref) ? '' : ref);
+  const [src, setSrc] = useState(esLocal(ref) ? '' : completa(ref));
   useEffect(() => {
-    if (!esLocal(ref)) { setSrc(ref); return undefined; }
+    if (!esLocal(ref)) { setSrc(completa(ref)); return undefined; }
     let url = ''; let vivo = true;
     leerFoto(ref).then((b) => { if (vivo) { url = URL.createObjectURL(b); setSrc(url); } }).catch(() => {});
     return () => { vivo = false; if (url) URL.revokeObjectURL(url); };
