@@ -60,6 +60,8 @@ jobs:
           done
       - name: Correr las pruebas
         run: node prueba/transacciones.js
+      - name: Escenarios de días reales de trabajo
+        run: node prueba/escenarios.js
       - name: Bitácora del servidor (si algo falló)
         if: failure()
         run: cat servidor.log

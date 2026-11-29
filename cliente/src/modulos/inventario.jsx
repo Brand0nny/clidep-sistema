@@ -579,15 +579,23 @@ function ValidarRecepcion() {
             <div className="campo fijo">Capturó<div className="valor">{r.nutriologo} · {fechaHora(r.fecha_hora)}</div></div>
           </div>
           {/* Lo que se va a validar, sin abrir otras pantallas: esperado contra recibido, lote y evidencia. */}
-          <DetalleRecepcion r={r}>{(x) => (
+          <DetalleRecepcion r={r}>{(x) => {
+            // Primero el resumen y la foto (lo que decide la validación); después el detalle producto por producto.
+            const difs = x.detalle.filter((d) => Number(d.diferencia) !== 0);
+            return (
             <div className="revision">
+              <p className={'resumen-revision' + (difs.length ? ' con-diferencias' : '')}>{difs.length
+                ? `${cuenta(difs.length, 'producto llegó', 'productos llegaron')} diferente a lo esperado: ${difs.map((d) => `${d.producto} (${Number(d.diferencia) > 0 ? '+' : ''}${d.diferencia})`).join(', ')}.`
+                : `Los ${x.detalle.length} productos llegaron completos, como se esperaba.`}</p>
+              <h3 className="sub-titulo">Evidencia de la entrega</h3>
+              {x.evidencias.length ? <div className="fotos">{x.evidencias.map((e) => <figure key={e.id_evidencia}><a href={e.url_archivo} target="_blank" rel="noreferrer"><img src={e.url_archivo} alt="Evidencia de la entrega" /></a><figcaption>{fechaHora(e.fecha_subida)}</figcaption></figure>)}</div> : <p className="aclaracion">La nutrióloga no subió fotos de esta entrega.</p>}
+              <h3 className="sub-titulo">Producto por producto</h3>
               <Libro columnas={[{ t: 'producto', v: (d) => <b>{d.producto}</b> }, { t: 'esperado', k: 'cantidad_esperada', num: true }, { t: 'recibido', k: 'cantidad_recibida', num: true }, dif,
                 { t: 'lote', v: (d) => d.lote || '—' }, { t: 'caducidad', v: (d) => (d.fecha_caducidad ? fechaCorta(d.fecha_caducidad) : '—') }, { t: 'observaciones', v: (d) => d.observaciones || '—' }]}
                 filas={x.detalle} clave={(d) => d.renglon} />
-              <h3 className="sub-titulo">Evidencia de la entrega</h3>
-              {x.evidencias.length ? <div className="fotos">{x.evidencias.map((e) => <figure key={e.id_evidencia}><a href={e.url_archivo} target="_blank" rel="noreferrer"><img src={e.url_archivo} alt="Evidencia de la entrega" /></a><figcaption>{fechaHora(e.fecha_subida)}</figcaption></figure>)}</div> : <p className="aclaracion">La nutrióloga no subió fotos de esta entrega.</p>}
             </div>
-          )}</DetalleRecepcion>
+            );
+          }}</DetalleRecepcion>
           {r.estado === 'capturada' && <div className="acciones"><Accion texto="Validar recepción" exito="Recepción validada. El stock ya se actualizó." hacer={() => post(`/inventario/recepciones/${r.id_recepcion}/validar`)} despues={() => setR({ ...r, estado: 'validada' })} /></div>}
           <p className="aclaracion">Al validar, lo recibido se suma al stock de la sucursal y la solicitud queda surtida.</p>
         </div>

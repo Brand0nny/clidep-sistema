@@ -539,3 +539,7 @@ details summary { cursor: pointer; color: var(--marca); font-weight: 600; }
 /* Folio del paciente: la llave con la que se busca a él y a su expediente */
 .folio-paciente { font-weight: 600; color: var(--tinta-2); font-variant-numeric: tabular-nums; letter-spacing: .01em; }
 .en-uso .folio { font-size: 13.5px; font-weight: 600; color: var(--tinta-2); font-variant-numeric: tabular-nums; }
+
+/* Resumen de lo que se va a validar (recepción del lunes) */
+.resumen-revision { margin: 0 0 6px; padding: 10px 14px; border-radius: 10px; background: var(--verde-claro, #E4F2EA); color: var(--verde, #22744F); font-weight: 600; font-size: 14px; max-width: 80ch; }
+.resumen-revision.con-diferencias { background: var(--ambar-claro, #FCEFD6); color: var(--ambar, #9A5800); }

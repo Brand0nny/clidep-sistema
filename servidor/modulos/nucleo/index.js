@@ -3,7 +3,7 @@
 // Sucursales · Parámetros del sistema · Bitácora de acceso. Rutas: /api/nucleo/...
 const express = require('express');
 const { q, uno, transaccion, ErrorNegocio, ahora, conBase, hayPrueba } = require('../../bd');
-const { iniciarSesion, permiso, soloRol, hash, bcrypt, permisosDe } = require('../../auth');
+const { iniciarSesion, permiso, soloRol, hash, bcrypt, permisosDe, olvidarVigencia } = require('../../auth');
 const { r, req1, limpiar, entero } = require('../../util');
 
 const publico = express.Router();
@@ -14,7 +14,7 @@ const api = express.Router();
 // La cuenta decide la base: primero la de la clínica; si ahí no existe y el servidor tiene base de prueba, se busca en ella.
 // Así nadie tiene que elegir la base al entrar (la sesión de prueba se distingue después por su franja amarilla).
 publico.post('/sesion', r(async (req) => {
-  const entrar = () => iniciarSesion(req.body.correo, req.body.contrasena);
+  const entrar = () => iniciarSesion(req.body.correo, req.body.contrasena, req.body.dispositivo === 'movil' ? 'movil' : 'escritorio');
   try { return await conBase('operacion', entrar); }
   catch (e) {
     if (!(e instanceof ErrorNegocio) || !(await hayPrueba())) throw e;
@@ -82,6 +82,7 @@ api.put('/usuarios/:id', USR, r(async (req) => {
   req1(d, 'nombre_completo', 'correo', 'id_rol');
   return transaccion('Modificar usuario', req.usuario, async (c) => {
     await c.q('UPDATE usuario SET nombre_completo = ?, correo = ?, id_rol = ?, id_sucursal = ? WHERE id_usuario = ?', [d.nombre_completo, d.correo.toLowerCase(), d.id_rol, d.id_sucursal, req.params.id]);
+    olvidarVigencia(req.base, Number(req.params.id));
     return { ok: true };
   });
 }));
@@ -96,6 +97,7 @@ api.post('/usuarios/:id/restablecer', USR, r(async (req) => {
 api.post('/usuarios/:id/activo', USR, r(async (req) => transaccion('Dar de baja o reactivar usuario', req.usuario, async (c) => {
   if (Number(req.params.id) === req.usuario.id_usuario) throw new ErrorNegocio('No puedes darte de baja a ti mismo.');
   await c.q('UPDATE usuario SET activo = 1 - activo WHERE id_usuario = ?', [req.params.id]);
+  olvidarVigencia(req.base, Number(req.params.id));
   return { ok: true };
 })));
 api.get('/roles', USR, r(async () => q(`SELECT r.id_rol, r.nombre, r.descripcion, (SELECT COUNT(*) FROM usuario u WHERE u.id_rol = r.id_rol AND u.activo = 1) AS usuarios FROM rol r ORDER BY r.id_rol`)));

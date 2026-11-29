@@ -74,7 +74,7 @@ El archivo `.github/workflows/compilar.yml` hace todo en los servidores de GitHu
 
 | Trabajo | Qué hace | Resultado (sección «Artifacts» de la ejecución) |
 |---|---|---|
-| Pruebas del sistema (MySQL 8) | Crea las dos bases en un MySQL 8 real, arranca el servidor y corre `prueba/transacciones.js` | Verde si todo pasó |
+| Pruebas del sistema (MySQL 8) | Crea las dos bases en un MySQL 8 real, arranca el servidor y corre `prueba/transacciones.js` y `prueba/escenarios.js` | Verde si todo pasó |
 | Instalador de Windows (.exe) | `npm run exe` en Windows | `Sistema-CLIDEP-Windows` (instalador y portable) |
 | App móvil (.apk) | `npm run apk` con Java 17 y el SDK de Android | `CLIDEP-App-movil` y, la primera vez, `llave-de-firma-GUARDALA` |
 
@@ -142,6 +142,8 @@ Además:
 - **Ningún módulo escribe en las tablas de otro** (diagrama de dependencias): Nutriólogos pide la salida de stock a Inventario · *API de integración* y el registro de accesos a Núcleo común · *Bitácora de acceso*; Inventario pide los avisos a Núcleo común · *Notificaciones*. Esas llamadas ocurren **dentro de la misma transacción**, así la aplicación y su salida (o la validación y su entrada) se guardan juntas o no se guarda ninguna.
 - **Solo Inventario cambia el stock**, y siempre con un movimiento (lote que vence primero).
 - Las capturas del celular llevan `uuid_cliente`: si un envío se repite, la API devuelve el registro existente en lugar de duplicarlo.
+- **La App funciona sin señal**: abre con la sesión guardada (dura 30 días en el celular), usa la última copia de lo que consultó (entrega esperada, plantilla del conteo, agenda), guarda las capturas y sus fotos en el celular (las fotos en IndexedDB) y las envía solas al volver la señal. Si la sesión venció, lo pendiente espera al siguiente inicio de sesión; si entra otra persona en ese celular, no se envía con su cuenta.
+- **Sesiones**: la clave que las firma se genera al azar si no se define `JWT_SECRETO` (se guarda en `datos/clave-sesiones.txt`). Una cuenta dada de baja, o con otro rol o sucursal, deja de valer en ese momento.
 - **Herramienta de demostración** (se abre desde la etiqueta «Base de prueba» de la barra; no es un módulo del sistema y solo aparece en la base de prueba): muestra cada transacción con su resultado y permite «Simular una falla en la siguiente operación» justo antes del COMMIT. La falla simulada nunca puede tocar la base de la clínica.
 
 Prueba automática de todo esto contra tu MySQL (con el servidor encendido, en otra terminal):
@@ -150,7 +152,7 @@ Prueba automática de todo esto contra tu MySQL (con el servidor encendido, en o
 npm run prueba
 ```
 
-Trabaja en la base de prueba y revisa 59 puntos: que la base de la clínica y la de prueba estén separadas (las cuentas y sesiones de una no sirven en la otra, y la simulación de fallas no existe en la de la clínica), permisos por submódulo, menú de la App móvil, cita → consulta → aplicación con su salida por la API de integración, reglas del diagrama (eliminar paciente, alta de producto y de producto en la sucursal, baja con o sin historial), ROLLBACK completo, 8 ventas simultáneas, merma, conteo, ajustes, solicitud, recepción, reenvíos sin duplicar, ETL, dashboard, y al final que **el stock de cada existencia sea igual a la suma de sus movimientos**. Agrega registros a la base de prueba; después puedes reinstalarla con `npm run instalar-bd -- --solo-prueba`. Para revisar la parte de la base de la clínica, define `ADMIN_CORREO` y `ADMIN_CONTRASENA` antes de correrla.
+Trabaja en la base de prueba y revisa 59 puntos: que la base de la clínica y la de prueba estén separadas (las cuentas y sesiones de una no sirven en la otra, y la simulación de fallas no existe en la de la clínica), permisos por submódulo, menú de la App móvil, cita → consulta → aplicación con su salida por la API de integración, reglas del diagrama (eliminar paciente, alta de producto y de producto en la sucursal, baja con o sin historial), ROLLBACK completo, 8 ventas simultáneas, merma, conteo, ajustes, solicitud, recepción, reenvíos sin duplicar, ETL, dashboard, y al final que **el stock de cada existencia sea igual a la suma de sus movimientos**. Después corre `prueba/escenarios.js`, con días reales de trabajo: entrega con faltante devuelta y corregida, paciente nuevo sin cita hasta su primera dosis, cambio de dosis, dos recepcionistas apartando el mismo horario a la vez, recordatorios por WhatsApp, recuperación de pacientes, conteo devuelto y ajustes aprobados o rechazados, y seguridad por sucursal (una nutrióloga de otra sucursal no ve nada de Apodaca 1, una cuenta dada de baja deja de entrar en ese momento). Agrega registros a la base de prueba; después puedes reinstalarla con `npm run instalar-bd -- --solo-prueba`. Para revisar la parte de la base de la clínica, define `ADMIN_CORREO` y `ADMIN_CONTRASENA` antes de correrla.
 
 ## 6. Flujo de datos (ETL) y dashboard
 

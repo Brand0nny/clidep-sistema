@@ -5,3 +5,4 @@ datos/fotos/*
 .env
 instaladores/
 movil-android/
+datos/clave-sesiones.txt

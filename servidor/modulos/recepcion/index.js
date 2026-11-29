@@ -16,6 +16,11 @@ const REC = permiso('recepcion.recordatorios_y_recuperacion', 'app.recordatorios
 const FICHA = `p.id_paciente, p.folio, p.nombre, p.apellido_paterno, p.apellido_materno, p.fecha_nacimiento, p.sexo, p.ocupacion, p.turno,
   p.telefono, p.correo, p.emergencia_nombre, p.emergencia_telefono, p.canal_captacion, p.fecha_registro, p.es_colaborador, p.convenio, p.activo,
   v.tipo_paciente, v.edad, v.ultima_cita, v.proxima_cita`;
+// La recepcionista (y el nutriólogo) solo tocan las citas de su sucursal.
+function exigirSucursal(req, id_sucursal) {
+  const suya = sucursalDe(req, null);
+  if (suya && Number(id_sucursal) !== Number(suya)) throw new ErrorNegocio('Esa cita es de otra sucursal.', 403);
+}
 const CAMPOS = ['nombre', 'apellido_paterno', 'apellido_materno', 'fecha_nacimiento', 'sexo', 'ocupacion', 'turno', 'telefono', 'correo',
   'emergencia_nombre', 'emergencia_telefono', 'canal_captacion'];
 
@@ -113,8 +118,9 @@ async function validarHorario(c, { id_sucursal, id_usuario, fecha, hora }, exclu
   const ini = aMin(hora), dur = Number(s.duracion_cita_min);
   if (ini < aMin(s.hora_apertura) || ini + dur > aMin(s.hora_cierre)) throw new ErrorNegocio(`La hora está fuera del horario de la sucursal (${hhmm(s.hora_apertura)} a ${hhmm(s.hora_cierre)}).`);
   if (fecha < hoy()) throw new ErrorNegocio('No se pueden agendar citas en fechas pasadas.');
-  const n = await c.uno(`SELECT u.id_usuario FROM usuario u JOIN rol r ON r.id_rol = u.id_rol WHERE u.id_usuario = ? AND r.nombre = 'nutriologo' AND u.activo = 1 FOR UPDATE`, [id_usuario]);
+  const n = await c.uno(`SELECT u.id_usuario, u.id_sucursal FROM usuario u JOIN rol r ON r.id_rol = u.id_rol WHERE u.id_usuario = ? AND r.nombre = 'nutriologo' AND u.activo = 1 FOR UPDATE`, [id_usuario]);
   if (!n) throw new ErrorNegocio('El nutriólogo no existe o está dado de baja.');
+  if (n.id_sucursal && Number(n.id_sucursal) !== Number(id_sucursal)) throw new ErrorNegocio('Ese nutriólogo atiende en otra sucursal.');
   const otras = await c.q(`SELECT id_cita, hora FROM cita WHERE id_usuario = ? AND fecha = ? AND estado IN ('pendiente','confirmada') AND id_cita <> ?`, [id_usuario, fecha, excluir || 0]);
   const choca = otras.find((o) => Math.abs(aMin(o.hora) - ini) < dur);
   if (choca) throw new ErrorNegocio(`El nutriólogo ya tiene una cita a las ${hhmm(choca.hora)}.`, 409);
@@ -145,6 +151,7 @@ api.put('/citas/:id', permiso('recepcion.agenda_de_citas', 'app.agenda_de_citas'
   return transaccion('Reagendar cita', req.usuario, async (c) => {
     const ci = await c.uno('SELECT c.*, co.id_consulta FROM cita c LEFT JOIN consulta co ON co.id_cita = c.id_cita WHERE c.id_cita = ? FOR UPDATE', [req.params.id]);
     if (!ci) throw new ErrorNegocio('Cita inexistente.', 404);
+    exigirSucursal(req, ci.id_sucursal);
     if (ci.id_consulta) throw new ErrorNegocio('La cita ya tiene consulta: no se puede reagendar.', 409);
     const nueva = { id_sucursal: ci.id_sucursal, id_usuario: d.id_usuario || ci.id_usuario, fecha: d.fecha, hora: d.hora };
     await validarHorario(c, nueva, ci.id_cita);
@@ -158,8 +165,9 @@ api.post('/citas/:id/estado', permiso('recepcion.agenda_de_citas', 'app.agenda_d
   const estado = req.body.estado;
   if (!NOMBRE_ESTADO[estado]) throw new ErrorNegocio('Estado de cita no válido.');
   return transaccion(NOMBRE_ESTADO[estado], req.usuario, async (c) => {
-    const ci = await c.uno('SELECT c.estado, c.fecha, c.hora, co.id_consulta FROM cita c LEFT JOIN consulta co ON co.id_cita = c.id_cita WHERE c.id_cita = ? FOR UPDATE', [req.params.id]);
+    const ci = await c.uno('SELECT c.estado, c.fecha, c.hora, c.id_sucursal, co.id_consulta FROM cita c LEFT JOIN consulta co ON co.id_cita = c.id_cita WHERE c.id_cita = ? FOR UPDATE', [req.params.id]);
     if (!ci) throw new ErrorNegocio('Cita inexistente.', 404);
+    exigirSucursal(req, ci.id_sucursal);
     if (ci.id_consulta) throw new ErrorNegocio('La cita ya tiene consulta: no se puede cancelar ni marcar como no asistida.', 409);
     if (estado === 'confirmada' && ci.estado !== 'pendiente') throw new ErrorNegocio('Solo se confirma una cita pendiente.');
     if (estado === 'no_asistio' && `${ci.fecha} ${ci.hora}` > ahora()) throw new ErrorNegocio('Solo se marca no asistió después de la hora de la cita.');
@@ -181,22 +189,33 @@ api.get('/recordatorios', REC, r(async (req) => {
 }));
 // Enviar recordatorio por WhatsApp: el sistema arma el teléfono y el texto; el envío lo hace WhatsApp (mensaje prellenado).
 api.get('/recordatorios/:id/whatsapp', REC, r(async (req) => {
-  const x = await uno(`SELECT rec.id_recordatorio, rec.mensaje, c.id_cita, p.telefono FROM recordatorio rec JOIN cita c ON c.id_cita = rec.id_cita
+  const x = await uno(`SELECT rec.id_recordatorio, rec.mensaje, c.id_cita, c.id_sucursal, p.telefono FROM recordatorio rec JOIN cita c ON c.id_cita = rec.id_cita
                          JOIN paciente p ON p.id_paciente = c.id_paciente WHERE rec.id_recordatorio = ?`, [req.params.id]);
   if (!x) throw new ErrorNegocio('Recordatorio inexistente.', 404);
+  exigirSucursal(req, x.id_sucursal);
+  if (String(x.telefono || '').replace(/\D/g, '').length < 10) throw new ErrorNegocio('El paciente no tiene un teléfono de 10 dígitos: corrígelo en Pacientes.');
   const tel = String(x.telefono || '').replace(/\D/g, '');
   return { ...x, enlace: `https://wa.me/${tel.length === 10 ? '52' + tel : tel}?text=${encodeURIComponent(x.mensaje)}` };
 }));
 api.post('/recordatorios/:id/enviado', REC, r(async (req) => transaccion('Confirmar envío de recordatorio', req.usuario, async (c) => {
+  const x = await c.uno('SELECT c.id_sucursal FROM recordatorio rec JOIN cita c ON c.id_cita = rec.id_cita WHERE rec.id_recordatorio = ?', [req.params.id]);
+  if (!x) throw new ErrorNegocio('Recordatorio inexistente.', 404);
+  exigirSucursal(req, x.id_sucursal);
   await c.q(`UPDATE recordatorio SET estado = 'enviado', fecha_envio = ? WHERE id_recordatorio = ?`, [ahora(), req.params.id]);
   return { ok: true };
 })));
-api.get('/abandono', REC, r(async () => q(
+// Cada recepcionista ve a los pacientes cuya última cita fue en su sucursal (así dos sucursales no llaman al mismo paciente).
+api.get('/abandono', REC, r(async (req) => {
+  const suc = sucursalDe(req, req.query.id_sucursal);
+  return q(
   `SELECT v.id_paciente, p.folio, p.nombre, p.apellido_paterno, p.apellido_materno, p.telefono, v.ultima_cita,
           (SELECT COUNT(*) FROM intento_recuperacion i WHERE i.id_paciente = v.id_paciente) AS intentos,
           (SELECT i.resultado FROM intento_recuperacion i WHERE i.id_paciente = v.id_paciente ORDER BY i.fecha_intento DESC, i.id_intento DESC LIMIT 1) AS ultimo_resultado
      FROM v_tipo_paciente v JOIN paciente p ON p.id_paciente = v.id_paciente
-    WHERE v.tipo_paciente = 'abandono' AND p.activo = 1 ORDER BY v.ultima_cita`)));
+    WHERE v.tipo_paciente = 'abandono' AND p.activo = 1
+      ${suc ? `AND (SELECT c.id_sucursal FROM cita c WHERE c.id_paciente = v.id_paciente ORDER BY c.fecha DESC, c.hora DESC LIMIT 1) = ?` : ''}
+    ORDER BY v.ultima_cita`, suc ? [suc] : []);
+}));
 api.get('/pacientes/:id/intentos', REC, r(async (req) => q('SELECT * FROM intento_recuperacion WHERE id_paciente = ? ORDER BY fecha_intento DESC, id_intento DESC', [req.params.id])));
 api.post('/pacientes/:id/intentos', REC, r(async (req) => {
   const d = limpiar(req.body, ['resultado', 'motivo']);

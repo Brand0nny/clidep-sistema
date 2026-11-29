@@ -174,3 +174,10 @@ button.m-senal { width: 100%; border: 0; font: inherit; font-size: 12px; font-we
 .e-seguimiento::before { display: none; }
 /* Logotipo con el tono profundo de CLIDEP, igual que en el escritorio */
 .m-barra .m-sello { background: var(--berenjena); color: #fff; }
+
+/* Acciones del registro elegido (paciente, cita, recordatorio), sin regresar al menú */
+.m-acciones { position: sticky; bottom: 0; display: flex; flex-direction: column; gap: 10px; margin: 14px -16px 0; padding: 14px 16px calc(14px + env(safe-area-inset-bottom)); background: var(--superficie); border-top: 1px solid var(--linea); box-shadow: 0 -6px 18px rgba(20, 6, 37, .07); }
+.m-acciones > span { font-size: 13.5px; font-weight: 600; color: var(--tinta-2); }
+.m-acciones .m-nota { margin: 0; }
+.m-senal.error { background: var(--rojo-claro); color: var(--rojo); }
+p.m-aviso { margin: 0 0 12px; padding: 10px 12px; border-radius: 10px; font-size: 14px; line-height: 1.4; }
