@@ -22,3 +22,14 @@ export const Puntos = (p) => <T {...p}><circle cx="5" cy="12" r="1.3" fill="curr
 export const Mas = (p) => <T {...p}><path d="M12 5v14" /><path d="M5 12h14" /></T>;
 export const Cerrar = (p) => <T {...p}><path d="m6 6 12 12" /><path d="M18 6 6 18" /></T>;
 export const Buscar = (p) => <T {...p}><circle cx="11" cy="11" r="6.5" /><path d="m20 20-4.2-4.2" /></T>;
+
+// App móvil: pestañas y acciones rápidas
+export const Calendario = (p) => <T {...p}><rect x="3.5" y="5" width="17" height="15.5" rx="2.2" /><path d="M3.5 10h17" /><path d="M8 3v4" /><path d="M16 3v4" /></T>;
+export const Persona = (p) => <T {...p}><circle cx="12" cy="8" r="3.8" /><path d="M4.5 20.5c1.2-4 4-5.8 7.5-5.8s6.3 1.8 7.5 5.8" /></T>;
+export const Mensaje = (p) => <T {...p}><path d="M4 5.5h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H9l-4.5 3.5V17.5H4a1 1 0 0 1-1-1v-10a1 1 0 0 1 1-1Z" /><path d="M7.5 10h9" /><path d="M7.5 13.5h6" /></T>;
+export const Caja = (p) => <T {...p}><path d="M3.5 7.5 12 3.5l8.5 4v9L12 20.5l-8.5-4Z" /><path d="M3.5 7.5 12 11.5l8.5-4" /><path d="M12 11.5v9" /></T>;
+export const Portapapeles = (p) => <T {...p}><rect x="5" y="4.5" width="14" height="16.5" rx="2" /><path d="M9 4.5V3h6v1.5" /><path d="M8.5 10h7" /><path d="M8.5 13.5h7" /><path d="M8.5 17h4" /></T>;
+export const Telefono = (p) => <T {...p}><path d="M5 3.5h3.2l1.6 4.3-2.2 1.4a11 11 0 0 0 5.2 5.2l1.4-2.2 4.3 1.6V17a2 2 0 0 1-2.2 2C10 18.5 5.5 14 5 5.7A2 2 0 0 1 5 3.5Z" /></T>;
+export const Camara = (p) => <T {...p}><path d="M4 7.5h3.2L8.8 5h6.4l1.6 2.5H20a1 1 0 0 1 1 1V18a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8.5a1 1 0 0 1 1-1Z" /><circle cx="12" cy="13" r="3.4" /></T>;
+export const Palomita = (p) => <T {...p}><path d="m5 12.5 4.5 4.5L19 7.5" /></T>;
+export const Menos = (p) => <T {...p}><path d="M5 12h14" /></T>;

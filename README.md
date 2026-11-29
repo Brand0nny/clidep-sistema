@@ -40,8 +40,8 @@ antes del COMMIT) y «Simular sin señal» de la App móvil **solo existen en la
 1. En la computadora que será el **servidor**: instala **MySQL Server 8** (con su contraseña de `root`).
 2. Genera el instalador una sola vez (en cualquier computadora con Windows e internet): doble clic en **`generar-exe.bat`**
    (necesita Node.js 20 o más reciente). Deja en `instaladores/`:
-   - `Sistema-CLIDEP-Instalador-3.1.0.exe` (instala con accesos directos) y
-   - `Sistema-CLIDEP-Portable-3.1.0.exe` (se abre sin instalar).
+   - `Sistema-CLIDEP-Instalador-3.2.0.exe` (instala con accesos directos) y
+   - `Sistema-CLIDEP-Portable-3.2.0.exe` (se abre sin instalar).
    Equivale a `npm install` y `npm run exe`.
 3. Instala y abre el sistema. La primera vez pregunta cómo trabajará esa computadora:
    - **Esta computadora es el servidor**: pide la conexión a MySQL, la cuenta del administrador y si se instala la base de prueba; crea las bases
@@ -58,7 +58,7 @@ fotos se guardan en `%APPDATA%\Sistema CLIDEP` (menú Ayuda › Carpeta de datos
 ## 3. App móvil (APK para Android)
 
 1. En una computadora con **Android Studio** instalado (trae Java y el SDK de Android; ábrelo una vez para que termine de descargar el SDK):
-   doble clic en **`generar-apk.bat`** (o `npm run apk`). Deja `instaladores/CLIDEP-App-movil-3.1.0.apk`.
+   doble clic en **`generar-apk.bat`** (o `npm run apk`). Deja `instaladores/CLIDEP-App-movil-3.2.0.apk`.
 2. Copia el APK al celular y ábrelo (Android pide permitir instalar apps de ese origen).
 3. La primera vez la app pide la **dirección del servidor** (la del punto 2.4). El celular debe estar en la misma red Wi-Fi que el servidor,
    o el servidor debe estar en la nube.
@@ -114,8 +114,8 @@ Cuentas de la **base de prueba** (contraseña `clidep123`):
 Cada rol empieza en la pantalla de su día: la recepcionista en la Agenda del día, la nutrióloga en Citas del día, la coordinadora
 en sus pendientes (entregas por validar, ajustes con su foto, solicitudes y productos en crítico, cada uno con su botón) y avisos y dirección en el Dashboard. Cuando un paso suele seguir a otro (dar de alta un
 paciente → agendar su cita; abrir consulta → mediciones → aplicar dosis → cerrar), el panel lateral lo ofrece abajo en «Continuar con».
-En la App móvil, la recepción del lunes y el conteo del sábado se capturan por pasos y se revisan antes de enviar: la recepción no se
-envía sin al menos una foto ni sin lote y caducidad de los medicamentos.
+En la App móvil, la entrega del lunes se revisa como una remisión (producto por producto, con las fotos de la caja arriba) y el conteo
+del sábado lleva la cámara en cada producto; la entrega no se envía sin al menos una foto ni sin lote y caducidad de los medicamentos.
 
 Recorrido del escritorio: la **barra** tiene los módulos del rol, el buscador de pacientes, la campana de avisos y el menú del usuario;
 debajo, la **franja** con los submódulos del módulo elegido; bajo el título, los **botones redondos** cambian entre las pantallas del
@@ -124,8 +124,14 @@ trae su acción más común como botón y las demás en «⋯»; las altas y otr
 un panel lateral que se cierra solo al guardar. La letra es Atkinson Hyperlegible Next (licencia OFL, incluida en `cliente/fuentes`, sin
 depender de internet).
 
-La App móvil abre con las tareas del rol («Llegó mercancía», «Conteo del sábado», «Agenda de hoy»…) y su estado; lo que toca hoy va
-resaltado. Cada tarea tiene «Más opciones de …», que abre el submódulo con todos sus submenús del diagrama.
+La App móvil tiene abajo una pestaña por submódulo del rol (recepcionista: Agenda, Pacientes y Recordar; nutrióloga: Entrega y Conteo)
+y los submenús del diagrama son acciones dentro de cada pestaña (la tabla `DIAGRAMA` de `cliente/src/movil/App.jsx` dice dónde quedó
+cada uno). La agenda es un horario del día con la línea de «Ahora»; lo que falta hacer (cita sin confirmar, recordatorio por mandar,
+paciente sin llamar, producto sin revisar) va marcado con amarillo de marcatextos, y cada renglón trae «Llamar», confirmar o «Mandar» por
+WhatsApp a la mano. El aviso de señal solo aparece cuando no hay señal o hay capturas guardadas en el celular.
+
+El logotipo de CLIDEP (`recursos/marca/clidep-marca.svg`, trazado del logo de la clínica) se usa en el escritorio, en la App móvil y en
+los íconos del .exe y del APK.
 
 ## 5. Cómo se garantiza que el sistema es transaccional
 
@@ -194,7 +200,7 @@ Para la relación semanal usa `dim_fecha[semana_inicio]` en el eje. Después de 
 1. **Recepcionista** · Recepción › Pacientes › *Consultar pacientes*: en la fila de un paciente, botón **Agendar cita** (panel lateral; la API rechaza horarios encimados). En Agenda de citas › *Agenda del día*, botón **Confirmar** de la fila.
 2. **Nutrióloga** · Nutriólogos › Consulta y mediciones › *Citas del día*: en la fila, **Abrir consulta** → **Mediciones** → «⋯» › *Comparar con la anterior*. Aplicación de inyectables › botón **Aplicar dosis**. Luego *Salida a Inventario* (automático) muestra el movimiento que registró Inventario por la API de integración y el stock que quedó.
 3. **Atomicidad** · «Demostración: transacciones» → *Simular una falla* y registra una venta en Inventario › Movimientos › botón **Registrar salida por venta**: ROLLBACK y el stock no cambia. Repite sin la falla: COMMIT.
-4. **App móvil** (nutrióloga) · En segundo plano › Envío y sincronización: activa *Simular sin señal* → Conteo semanal y solicitud › *Registrar conteo físico* y *Armar solicitud* → *Enviar*: queda guardado en el celular. Desactiva *Sin señal*: se reenvía solo y no se duplica.
+4. **App móvil** (nutrióloga) · Cuenta › Envíos guardados en el celular: activa *Simular sin señal* → pestaña Conteo: cuenta, *Siguiente: pedir mercancía* → *Enviar conteo*: queda guardado en el celular. Desactiva *Sin señal*: se reenvía solo y no se duplica.
 5. **Coordinadora** · Inventario › Conteo semanal › *Cierre del sábado*: fila › **Diferencias** → Ajustes y aprobación › fila › **Revisar** (aprobar o rechazar) → Solicitudes de mercancía › fila › **Revisar** (confirmar). En la App, la nutrióloga captura la entrega y la coordinadora la valida en Compras › Recepción de mercancía › fila › **Revisar**.
 6. **Dashboard** · Inventario › Dashboard › *Indicadores para el propietario*: «N movimientos sin cargar» → *Actualizar ahora (ETL)* → los indicadores reflejan la operación. En Power BI, Actualizar.
 

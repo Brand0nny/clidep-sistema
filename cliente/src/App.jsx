@@ -11,6 +11,7 @@ import { ATAJOS, AVANZA_SOLO, CORTO, PASOS_PRIMERA, SIGUIENTES, anfitriones, cla
 import { APP_MOVIL } from './mapa.js';
 import NUCLEO from './modulos/nucleo.jsx';
 import RECEPCION from './modulos/recepcion.jsx';
+import { Marca } from './marca.jsx';
 import NUTRIOLOGOS from './modulos/nutriologos.jsx';
 import INVENTARIO from './modulos/inventario.jsx';
 
@@ -49,7 +50,7 @@ function Ingreso({ onEntrar }) {
     <div className="ingreso">
       <main className="ingreso-forma">
         <form onSubmit={entrar}>
-          <div className="marca-form"><span className="logo">C</span>CLIDEP</div>
+          <div className="marca-form"><Marca tam={36} />CLIDEP</div>
           <h2>Iniciar sesión</h2>
           <label className="campo"><span>Correo</span><input type="email" autoComplete="username" {...campo('correo')} required autoFocus /></label>
           <label className="campo"><span>Contraseña</span><input type="password" autoComplete="current-password" {...campo('contrasena')} required /></label>
@@ -188,7 +189,7 @@ function Escritorio({ usuario, setUsuario, onSalir }) {
       <div className="app">
         <header className="barra">
           <a className="marca" href="#" onClick={(e) => { e.preventDefault(); const [im, is, ix] = INICIO_ROL[usuario.rol] || []; if (im) ir(ix, is, im); }}>
-            <span className="logo">C</span><span>CLIDEP</span>
+            <Marca tam={30} /><span>CLIDEP</span>
           </a>
           <nav className="modulos" aria-label="Módulos">
             {navVisible.map((m) => (

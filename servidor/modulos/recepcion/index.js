@@ -181,7 +181,7 @@ api.post('/citas/:id/estado', permiso('recepcion.agenda_de_citas', 'app.agenda_d
 api.get('/recordatorios', REC, r(async (req) => {
   const suc = sucursalDe(req, req.query.id_sucursal) || 1;
   const fecha = req.query.fecha || sumarDias(hoy(), 1);
-  return q(`SELECT rec.id_recordatorio, rec.mensaje, rec.estado, rec.fecha_envio, c.id_cita, c.fecha, c.hora, c.estado AS estado_cita,
+  return q(`SELECT rec.id_recordatorio, rec.mensaje, rec.estado, rec.fecha_envio, c.id_cita, c.id_paciente, c.fecha, c.hora, c.estado AS estado_cita,
                    p.nombre, p.apellido_paterno, p.telefono, u.nombre_completo AS nutriologo
               FROM recordatorio rec JOIN cita c ON c.id_cita = rec.id_cita JOIN paciente p ON p.id_paciente = c.id_paciente JOIN usuario u ON u.id_usuario = c.id_usuario
              WHERE c.id_sucursal = ? AND c.fecha = ? AND c.estado IN ('pendiente','confirmada') ${req.query.estado ? 'AND rec.estado = ?' : ''} ORDER BY c.hora`,
