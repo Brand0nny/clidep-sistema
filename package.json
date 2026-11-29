@@ -47,7 +47,8 @@
       "cliente/dist/**/*",
       "!cliente/dist/apk/**",
       "package.json",
-      "recursos/ejemplo/**"
+      "recursos/ejemplo/**",
+      "recursos/icono.png"
     ],
     "win": {
       "icon": "recursos/icono.png",

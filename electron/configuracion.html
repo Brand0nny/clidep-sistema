@@ -3,15 +3,18 @@
 <head>
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'">
-<title>Sistema CLIDEP · Configuración</title>
+<title>Configuración del Sistema CLIDEP</title>
 <style>
-  :root { --berenjena: #241539; --marca: #6E44A8; --marca-profundo: #3B1F66; --lila: #EEE7F8; --fondo: #F5F4F8; --superficie: #fff; --linea: #E7E3EE; --tinta: #1B1526; --tinta-2: #5D5570; --tinta-3: #8C849C; --rojo: #B42318; --rojo-claro: #FEECEB; --verde: #11714B; --verde-claro: #E6F4EC; }
+  @font-face { font-family: 'Atkinson'; src: url('../cliente/dist/fuentes/AtkinsonHyperlegibleNext-Regular.woff2') format('woff2'); font-weight: 400; }
+  @font-face { font-family: 'Atkinson'; src: url('../cliente/dist/fuentes/AtkinsonHyperlegibleNext-SemiBold.woff2') format('woff2'); font-weight: 600; }
+  @font-face { font-family: 'Atkinson'; src: url('../cliente/dist/fuentes/AtkinsonHyperlegibleNext-Bold.woff2') format('woff2'); font-weight: 700; }
+  :root { --berenjena: #140625; --marca: #4B2C6F; --marca-profundo: #140625; --lila: #F3EEFA; --fondo: #F4F3F7; --superficie: #fff; --linea: #E4E1EA; --tinta: #140625; --tinta-2: #5D5570; --tinta-3: #8C849C; --rojo: #B42318; --rojo-claro: #FEECEB; --verde: #11714B; --verde-claro: #E6F4EC; }
   * { box-sizing: border-box; }
-  body { margin: 0; font: 15px/1.5 'Instrument Sans', Inter, 'Segoe UI', system-ui, sans-serif; color: var(--tinta); background: var(--fondo); }
-  header { display: flex; align-items: center; gap: 12px; padding: 18px 28px; background: var(--berenjena); color: #fff; }
-  header i { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 9px; background: var(--lila); color: var(--marca-profundo); font-style: normal; font-weight: 700; }
+  body { margin: 0; font: 15px/1.5 'Atkinson', 'Segoe UI', system-ui, sans-serif; color: var(--tinta); background: var(--fondo); }
+  header { display: flex; align-items: center; gap: 12px; padding: 16px 28px; background: var(--superficie); border-bottom: 1px solid var(--linea); color: var(--tinta); }
+  header svg { flex: none; display: block; }
   header b { font-size: 17px; letter-spacing: .02em; }
-  header span { margin-left: auto; font-size: 13px; opacity: .75; }
+  header span { margin-left: auto; font-size: 14px; color: var(--tinta-2); }
   main { max-width: 640px; margin: 0 auto; padding: 28px 28px 40px; }
   h1 { margin: 0 0 6px; font-size: 24px; font-weight: 600; letter-spacing: -.01em; }
   p.sub { margin: 0 0 22px; color: var(--tinta-2); }
@@ -37,13 +40,13 @@
   .aviso.mal { background: var(--rojo-claro); color: var(--rojo); }
   .aviso.bien { background: var(--verde-claro); color: var(--verde); }
   .nota { margin: 8px 0 0; font-size: 13px; color: var(--tinta-3); }
-  pre { max-height: 180px; overflow: auto; margin: 12px 0 0; padding: 12px; border-radius: 9px; background: var(--fondo); font: 12.5px/1.6 'IBM Plex Mono', Consolas, monospace; white-space: pre-wrap; }
+  pre { max-height: 180px; overflow: auto; margin: 12px 0 0; padding: 12px; border-radius: 9px; background: var(--fondo); font: 12.5px/1.6 Consolas, monospace; white-space: pre-wrap; }
   .oculto { display: none !important; }
   a.volver { display: inline-block; margin-bottom: 14px; color: var(--marca); font-weight: 600; text-decoration: none; cursor: pointer; }
 </style>
 </head>
 <body>
-<header><i>C</i><b>CLIDEP</b><span>Configuración</span></header>
+<header><svg width="34" height="34" viewBox="0 0 100 100" role="img" aria-label="CLIDEP"><defs><linearGradient id="d" x1="0.15" y1="0.1" x2="0.85" y2="0.95"><stop offset="0" stop-color="#330568"/><stop offset="1" stop-color="#1C073A"/></linearGradient></defs><circle cx="50" cy="50" r="50" fill="url(#d)"/><circle cx="50" cy="50" r="25" fill="none" stroke="#fff" stroke-width="6.6"/><circle cx="50" cy="50" r="10" fill="#BA98EA"/></svg><b>CLIDEP</b><span>Configuración</span></header>
 <main>
   <!-- Paso 1: cómo trabajará esta computadora -->
   <section id="paso-modo">

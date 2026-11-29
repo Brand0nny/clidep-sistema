@@ -7,6 +7,8 @@
 // La configuración se guarda en la carpeta de datos de la aplicación (%APPDATA%\Sistema CLIDEP\config.json).
 const { app, BrowserWindow, Menu, ipcMain, dialog, shell, clipboard } = require('electron');
 const path = require('path');
+// Logotipo de CLIDEP para las ventanas (barra de tareas y esquina de la ventana).
+const ICONO = path.join(__dirname, '..', 'recursos', 'icono.png');
 const fs = require('fs');
 const crypto = require('crypto');
 
@@ -32,7 +34,7 @@ function entornoServidor(c) {
 // ---------------------------------------------------------------- ventana de configuración
 function abrirConfiguracion() {
   const w = new BrowserWindow({
-    width: 760, height: 760, minWidth: 640, minHeight: 600, title: 'Sistema CLIDEP · Configuración', backgroundColor: '#F5F4F8', autoHideMenuBar: true,
+    width: 760, height: 760, minWidth: 640, minHeight: 600, title: 'Configuración del Sistema CLIDEP', icon: ICONO, backgroundColor: '#F4F3F7', autoHideMenuBar: true,
     webPreferences: { preload: path.join(__dirname, 'preload.cjs'), contextIsolation: true, nodeIntegration: false },
   });
   w.loadFile(path.join(__dirname, 'configuracion.html'));
@@ -109,11 +111,11 @@ async function abrirSistema(c) {
     }
     url = `http://localhost:${servidorEncendido}`;
   }
-  const w = new BrowserWindow({ width: 1440, height: 900, minWidth: 1024, minHeight: 680, title: 'Sistema CLIDEP', backgroundColor: '#F5F4F8', show: false });
+  const w = new BrowserWindow({ width: 1440, height: 900, minWidth: 1024, minHeight: 680, title: 'Sistema CLIDEP', icon: ICONO, backgroundColor: '#F4F3F7', show: false });
   w.once('ready-to-show', () => { w.maximize(); w.show(); });
   w.webContents.setWindowOpenHandler(({ url: destino }) => {
     // La App móvil se abre en su propia ventana del tamaño de un celular; WhatsApp y las fotos, en el navegador.
-    if (destino.startsWith(url + '/movil')) return { action: 'allow', overrideBrowserWindowOptions: { width: 430, height: 900, title: 'CLIDEP · App móvil', autoHideMenuBar: true } };
+    if (destino.startsWith(url + '/movil')) return { action: 'allow', overrideBrowserWindowOptions: { width: 430, height: 900, title: 'App móvil CLIDEP', icon: ICONO, autoHideMenuBar: true } };
     shell.openExternal(destino); return { action: 'deny' };
   });
   w.webContents.on('did-fail-load', (_, codigo, desc, destino) => {
