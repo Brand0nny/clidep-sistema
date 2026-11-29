@@ -72,11 +72,17 @@ function buscarJava() {
   for (const p of ['android.permission.CAMERA', 'android.permission.ACCESS_NETWORK_STATE']) {
     if (!m.includes(p)) m = m.replace('</manifest>', `    <uses-permission android:name="${p}" />\n</manifest>`);
   }
+  // Desde Android 11 la App solo «ve» la app de Cámara si lo declara aquí. Sin esto, «Tomar foto» no encuentra la cámara
+  // y abre la galería (el <input capture> de Capacitor cae al selector de archivos).
+  if (!m.includes('android.media.action.IMAGE_CAPTURE')) {
+    m = m.replace('</manifest>', '    <queries>\n        <intent>\n            <action android:name="android.media.action.IMAGE_CAPTURE" />\n        </intent>\n    </queries>\n</manifest>');
+  }
+  if (!m.includes('android.media.action.IMAGE_CAPTURE') || !m.includes('android.permission.CAMERA')) throw new Error('El AndroidManifest no quedó con la cámara declarada.');
   fs.writeFileSync(manifest, m);
   const res = path.join(PROY, 'android', 'app', 'src', 'main', 'res');
   copiarDir(path.join(RAIZ, 'recursos', 'android'), res);
   const fondo = path.join(res, 'values', 'ic_launcher_background.xml');
-  if (fs.existsSync(fondo)) fs.writeFileSync(fondo, '<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <color name="ic_launcher_background">#3B1F66</color>\n</resources>\n');
+  if (fs.existsSync(fondo)) fs.writeFileSync(fondo, '<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <color name="ic_launcher_background">#2A0559</color>\n</resources>\n');
   // Versión del APK = versión del sistema (3.0.0 → código 30000).
   const gradle = path.join(PROY, 'android', 'app', 'build.gradle');
   const [a, b, c] = VERSION.split('.').map(Number);
