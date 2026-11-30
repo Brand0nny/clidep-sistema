@@ -6,10 +6,10 @@ en el mismo orden y con los mismos nombres. Ningún módulo mezcla pantallas de 
 
 | Módulo del diagrama | Escritorio | Servidor (rutas) |
 |---|---|---|
-| Núcleo común (6 submódulos) | pestaña *Núcleo común* | `servidor/modulos/nucleo` · `/api/nucleo` |
-| Recepción (3) | pestaña *Recepción* | `servidor/modulos/recepcion` · `/api/recepcion` |
-| Nutriólogos (5) | pestaña *Nutriólogos* | `servidor/modulos/nutriologos` · `/api/nutriologos` |
-| Inventario (5 bloques, 17 submódulos) | pestaña *Inventario* | `servidor/modulos/inventario` · `/api/inventario` |
+| Núcleo común (6 submódulos) | menú *Núcleo común* | `servidor/modulos/nucleo` · `/api/nucleo` |
+| Recepción (3) | menú *Recepción* | `servidor/modulos/recepcion` · `/api/recepcion` |
+| Nutriólogos (5) | menú *Nutriólogos* | `servidor/modulos/nutriologos` · `/api/nutriologos` |
+| Inventario (5 bloques, 17 submódulos) | menú *Inventario* | `servidor/modulos/inventario` · `/api/inventario` |
 | App móvil (4 bloques) | cliente aparte en `/movil` | usa las rutas de los módulos dueños de los datos · `/api/app/menu` |
 
 La navegación sale de un solo archivo, `cliente/src/mapa.js`, que es el diagrama convertido en datos. Cada rol ve solo los submódulos de su permiso
@@ -40,8 +40,8 @@ antes del COMMIT) y «Simular sin señal» de la App móvil **solo existen en la
 1. En la computadora que será el **servidor**: instala **MySQL Server 8** (con su contraseña de `root`).
 2. Genera el instalador una sola vez (en cualquier computadora con Windows e internet): doble clic en **`generar-exe.bat`**
    (necesita Node.js 20 o más reciente). Deja en `instaladores/`:
-   - `Sistema-CLIDEP-Instalador-3.2.2.exe` (instala con accesos directos) y
-   - `Sistema-CLIDEP-Portable-3.2.2.exe` (se abre sin instalar).
+   - `Sistema-CLIDEP-Instalador-3.3.0.exe` (instala con accesos directos) y
+   - `Sistema-CLIDEP-Portable-3.3.0.exe` (se abre sin instalar).
    Equivale a `npm install` y `npm run exe`.
 3. Instala y abre el sistema. La primera vez pregunta cómo trabajará esa computadora:
    - **Esta computadora es el servidor**: pide la conexión a MySQL, la cuenta del administrador y si se instala la base de prueba; crea las bases
@@ -58,7 +58,7 @@ fotos se guardan en `%APPDATA%\Sistema CLIDEP` (menú Ayuda › Carpeta de datos
 ## 3. App móvil (APK para Android)
 
 1. En una computadora con **Android Studio** instalado (trae Java y el SDK de Android; ábrelo una vez para que termine de descargar el SDK):
-   doble clic en **`generar-apk.bat`** (o `npm run apk`). Deja `instaladores/CLIDEP-App-movil-3.2.2.apk`.
+   doble clic en **`generar-apk.bat`** (o `npm run apk`). Deja `instaladores/CLIDEP-App-movil-3.3.0.apk`.
 2. Copia el APK al celular y ábrelo (Android pide permitir instalar apps de ese origen).
 3. La primera vez la app pide la **dirección del servidor** (la del punto 2.4). El celular debe estar en la misma red Wi-Fi que el servidor,
    o el servidor debe estar en la nube.
@@ -117,8 +117,10 @@ paciente → agendar su cita; abrir consulta → mediciones → aplicar dosis �
 En la App móvil, la entrega del lunes se revisa como una remisión (producto por producto, con las fotos de la caja arriba) y el conteo
 del sábado lleva la cámara en cada producto; la entrega no se envía sin al menos una foto ni sin lote y caducidad de los medicamentos.
 
-Recorrido del escritorio: la **barra** tiene los módulos del rol, el buscador de pacientes, la campana de avisos y el menú del usuario;
-debajo, la **franja** con los submódulos del módulo elegido; bajo el título, los **botones redondos** cambian entre las pantallas del
+Recorrido del escritorio: la **barra** tiene el logotipo, el buscador de pacientes, la campana de avisos y el menú del usuario;
+debajo, la **franja de módulos rectores** del rol: cada uno abre un menú desplegable con sus submódulos (en Inventario, agrupados por
+bloque); se usa con ratón o teclado (Enter o flecha abajo abre, flechas recorren, Escape cierra). Arriba del título se ve en qué módulo y
+submódulo se está. Bajo el título, los **botones redondos** cambian entre las pantallas del
 submódulo, y lo que hace el sistema solo aparece como enlace al pie. `Ctrl K` busca cualquier opción por nombre. En las tablas, cada fila
 trae su acción más común como botón y las demás en «⋯»; las altas y otras acciones están en los botones del encabezado. Todas se abren en
 un panel lateral que se cierra solo al guardar. La letra es Atkinson Hyperlegible Next (licencia OFL, incluida en `cliente/fuentes`, sin

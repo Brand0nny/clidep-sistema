@@ -312,11 +312,11 @@ details summary { cursor: pointer; color: var(--marca); font-weight: 600; }
   .ingreso-texto h1 { font-size: 30px; }
   .barra { gap: 12px; padding: 0 14px; }
   .marca > span:last-child { display: none; }
-  .submodulos { padding: 0 14px; }
+  .submodulos, .modulos-fila { padding: 0 14px; }
   .lienzo { padding: 18px 16px 22px; }
 }
 @media print {
-  .barra, .submodulos, .navegador, .acciones, .filtros, .demo-boton, .demo-panel, .avisos-emergentes { display: none !important; }
+  .barra, .submodulos, .modulos-fila, .navegador, .acciones, .filtros, .demo-boton, .demo-panel, .avisos-emergentes { display: none !important; }
   .cuerpo { display: block; padding: 0; }
   .lienzo { border: 0; box-shadow: none; padding: 0; }
   body { background: #fff; }
@@ -546,3 +546,26 @@ details summary { cursor: pointer; color: var(--marca); font-weight: 600; }
 
 /* Logotipo de CLIDEP (vector del logo de la clínica) */
 .marca-clidep { flex: none; display: block; }
+
+/* Franja de módulos rectores, debajo de la barra del logotipo. Cada uno abre un menú con sus submódulos. */
+.barra-der { margin-left: auto; }
+.modulos-fila { position: sticky; top: 64px; z-index: 25; display: flex; align-items: stretch; gap: 4px; height: 50px; padding: 0 28px; background: var(--superficie); border-bottom: 1px solid var(--linea); }
+.modulos-fila .modulo-caja { position: relative; display: flex; }
+.modulos-fila .modulo { gap: 6px; padding: 0 12px 0 14px; font-size: 15px; }
+.modulos-fila .modulo svg { opacity: .6; transition: transform .15s; }
+.modulos-fila .modulo.abierto { color: var(--marca); background: var(--fondo); }
+.modulos-fila .modulo.abierto svg { transform: rotate(180deg); }
+.modulos-fila .modulo.activo::after { bottom: -1px; }
+.modulos-fila .modulo:focus-visible { outline: 2px solid var(--marca); outline-offset: -4px; border-radius: 8px; }
+.modulo-menu { position: absolute; top: calc(100% + 6px); left: 4px; z-index: 40; min-width: 250px; padding: 6px; border: 1px solid var(--linea); border-radius: 12px; background: var(--superficie); box-shadow: var(--sombra-alta); }
+.modulo-menu.columnas { display: grid; grid-template-columns: repeat(2, minmax(220px, auto)); gap: 2px 8px; }
+.modulo-grupo + .modulo-grupo { margin-top: 2px; }
+.modulo-menu.columnas .modulo-grupo + .modulo-grupo { margin-top: 0; }
+.modulo-grupo-t { margin: 8px 10px 4px; font-size: 12.5px; font-weight: 700; color: var(--tinta-3); }
+.modulo-menu button { display: block; width: 100%; padding: 9px 10px; border: 0; border-radius: 8px; background: transparent; color: var(--tinta); font-size: 14.5px; text-align: left; white-space: nowrap; cursor: pointer; }
+.modulo-menu button:hover, .modulo-menu button:focus-visible { background: var(--fondo); outline: none; }
+.modulo-menu button.actual { background: var(--lila); color: var(--marca); font-weight: 600; }
+@media (prefers-reduced-motion: reduce) { .modulos-fila .modulo svg { transition: none; } }
+/* Dónde se está: módulo rector y submódulo, arriba del título */
+.ruta { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin: 0 0 6px; font-size: 13.5px; color: var(--tinta-3); }
+.ruta svg { opacity: .6; }

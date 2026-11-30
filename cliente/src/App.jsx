@@ -1,7 +1,7 @@
 // Escritorio del Sistema CLIDEP. La navegación es el diagrama de modularidad:
 // franja de MÓDULOS → ramal de SUBMÓDULOS (agrupados por bloque en Inventario) → árbol de SUBMENÚS → mesa con los DATOS.
 // Ningún submenú mezcla módulos: cada pantalla vive en el submódulo que la define en el diagrama.
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { get, post, fijarToken, hayToken, iniciarSesion, baseActual } from './api.js';
 import { ProveedorToast, useDatos, useForm } from './ui.jsx';
 import { MODULOS, ROLES, visibles, soloConsulta } from './mapa.js';
@@ -167,11 +167,7 @@ function Escritorio({ usuario, setUsuario, onSalir }) {
   const tabla = PANTALLAS[modulo.id];
   const Pantalla = (tabla[sub.clave] && tabla[sub.clave][menu.id]) || (sub.tipo && tabla.catalogo_tipo && tabla.catalogo_tipo[menu.id]) || null;
 
-  // Bloques (solo Inventario los tiene, en el orden del diagrama): el bloque activo muestra sus submódulos.
   const modVis = navVisible.find((x) => x.id === modulo.id) || { submodulos: [] };
-  const bloques = [];
-  for (const x of modVis.submodulos) if (x.bloque && !bloques.includes(x.bloque)) bloques.push(x.bloque);
-  const visiblesSub = sub.bloque ? modVis.submodulos.filter((x) => x.bloque === sub.bloque) : modVis.submodulos;
   const subVis = modVis.submodulos.find((x) => x.clave === sub.clave);
   const pantallas = subVis ? subVis.submenus : [];               // submenús del submódulo que son pantalla
   const automaticos = subNav.submenus.filter((x) => x.sis);       // lo que el sistema hace solo en este submódulo
@@ -191,13 +187,6 @@ function Escritorio({ usuario, setUsuario, onSalir }) {
           <a className="marca" href="#" onClick={(e) => { e.preventDefault(); const [im, is, ix] = INICIO_ROL[usuario.rol] || []; if (im) ir(ix, is, im); }}>
             <Marca tam={30} /><span>CLIDEP</span>
           </a>
-          <nav className="modulos" aria-label="Módulos">
-            {navVisible.map((m) => (
-              <button key={m.id} className={'modulo' + (m.id === modulo.id && !enAvisos && subVis ? ' activo' : '')} onClick={() => ir(null, m.submodulos[0].clave, m.id)} aria-current={m.id === modulo.id ? 'page' : undefined}>
-                {m.t}
-              </button>
-            ))}
-          </nav>
           <div className="barra-der">
             {puedeBuscarPaciente && (
               <form className="buscar-paciente" onSubmit={buscarPaciente} role="search">
@@ -229,28 +218,11 @@ function Escritorio({ usuario, setUsuario, onSalir }) {
           </div>
         </header>
 
-        {subVis && !enAvisos && (visiblesSub.length > 1 || bloques.length > 0) && (
-          <div className="submodulos">
-            {bloques.length > 0 && (
-              <div className="bloques" role="tablist" aria-label={'Bloques de ' + modulo.t}>
-                {bloques.map((b) => (
-                  <button key={b} role="tab" aria-selected={b === sub.bloque} className={'bloque' + (b === sub.bloque ? ' activo' : '')}
-                    onClick={() => ir(null, modVis.submodulos.find((x) => x.bloque === b).clave)}>{b}</button>
-                ))}
-              </div>
-            )}
-            <nav className="pestanas" aria-label={'Submódulos de ' + (sub.bloque || modulo.t)}>
-              {visiblesSub.map((x) => (
-                <button key={x.clave} className={'pestana' + (x.clave === sub.clave ? ' activa' : '')} onClick={() => ir(null, x.clave)} aria-current={x.clave === sub.clave ? 'page' : undefined}>
-                  {x.t}
-                </button>
-              ))}
-            </nav>
-          </div>
-        )}
+        <MenuModulos mods={navVisible} actual={enAvisos ? null : modulo.id} subActual={enAvisos ? null : sub.clave} ir={ir} />
 
         <main className="contenido">
           <header className="encabezado">
+            {subVis && !enAvisos && <p className="ruta">{modulo.t}<Flecha tam={14} />{sub.bloque && sub.bloque !== modulo.t ? <>{sub.bloque}<Flecha tam={14} /></> : null}{sub.t}</p>}
             <div className="titulo-fila">
               <h1>{pantallas.length > 1 ? sub.t : menu.t}</h1>
               {menu.sis ? <span className="etiqueta-sis"><Auto tam={14} />Lo hace el sistema</span> : ctx.soloConsulta ? <span className="etiqueta-consulta">Solo consulta</span> : null}
@@ -280,6 +252,69 @@ function Escritorio({ usuario, setUsuario, onSalir }) {
       {panel && <Panel key={panel.clave + '/' + panel.id} panel={panel} ctx={ctx} modulo={modulo} cerrar={() => setPanel(null)} abrir={setPanel} usuario={usuario} />}
       {paleta && <Paleta mods={mods} botones={botones} ir={ir} cerrar={() => setPaleta(false)} />}
     </Ctx.Provider>
+  );
+}
+
+// Franja de módulos rectores (debajo de la barra del logotipo). Cada módulo rector abre un menú con sus submódulos;
+// en Inventario van agrupados por bloque, en el orden del diagrama. Se maneja con ratón y con teclado.
+function MenuModulos({ mods, actual, subActual, ir }) {
+  const [abierto, setAbierto] = useState(null);
+  const caja = useRef(null);
+  const botones = useRef({});
+  useEffect(() => {
+    if (!abierto) return undefined;
+    const fuera = (e) => { if (caja.current && !caja.current.contains(e.target)) setAbierto(null); };
+    const tecla = (e) => { if (e.key === 'Escape') { const b = botones.current[abierto]; setAbierto(null); if (b) b.focus(); } };
+    document.addEventListener('mousedown', fuera); document.addEventListener('keydown', tecla);
+    return () => { document.removeEventListener('mousedown', fuera); document.removeEventListener('keydown', tecla); };
+  }, [abierto]);
+  const enfocar = (id, i) => setTimeout(() => {
+    const it = caja.current && caja.current.querySelectorAll(`[data-modulo="${id}"] [role=menuitem]`);
+    if (it && it.length) it[(i + it.length) % it.length].focus();
+  }, 0);
+  const moverEnMenu = (e, id) => {
+    const it = [...caja.current.querySelectorAll(`[data-modulo="${id}"] [role=menuitem]`)];
+    const i = it.indexOf(document.activeElement);
+    const lista = mods.map((m) => m.id); const k = lista.indexOf(id);
+    if (e.key === 'ArrowDown') { e.preventDefault(); it[(i + 1) % it.length].focus(); }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); it[(i - 1 + it.length) % it.length].focus(); }
+    else if (e.key === 'Home') { e.preventDefault(); it[0].focus(); }
+    else if (e.key === 'End') { e.preventDefault(); it[it.length - 1].focus(); }
+    else if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); const sig = lista[(k + (e.key === 'ArrowRight' ? 1 : -1) + lista.length) % lista.length]; setAbierto(sig); enfocar(sig, 0); }
+    else if (e.key === 'Tab') setAbierto(null);
+  };
+  return (
+    <nav className="modulos-fila" aria-label="Módulos" ref={caja}>
+      {mods.map((m) => {
+        const grupos = [];
+        for (const x of m.submodulos) { const g = grupos.find((y) => y.bloque === (x.bloque || '')); if (g) g.items.push(x); else grupos.push({ bloque: x.bloque || '', items: [x] }); }
+        const esAbierto = abierto === m.id;
+        return (
+          <div className="modulo-caja" key={m.id} data-modulo={m.id}>
+            <button ref={(b) => { botones.current[m.id] = b; }} className={'modulo' + (m.id === actual ? ' activo' : '') + (esAbierto ? ' abierto' : '')}
+              aria-haspopup="menu" aria-expanded={esAbierto} aria-current={m.id === actual ? 'page' : undefined}
+              onClick={() => setAbierto(esAbierto ? null : m.id)}
+              onMouseEnter={() => { if (abierto && !esAbierto) setAbierto(m.id); }}
+              onKeyDown={(e) => { if (e.key === 'ArrowDown' || e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setAbierto(m.id); enfocar(m.id, 0); } else if (e.key === 'ArrowUp') { e.preventDefault(); setAbierto(m.id); enfocar(m.id, -1); } }}>
+              {m.t}<Abajo tam={15} />
+            </button>
+            {esAbierto && (
+              <div className={'modulo-menu' + (grupos.length > 2 ? ' columnas' : '')} role="menu" aria-label={'Submódulos de ' + m.t} onKeyDown={(e) => moverEnMenu(e, m.id)}>
+                {grupos.map((g) => (
+                  <div key={g.bloque || 'todo'} role="group" aria-label={g.bloque || undefined} className="modulo-grupo">
+                    {g.bloque && <p className="modulo-grupo-t">{g.bloque}</p>}
+                    {g.items.map((x) => (
+                      <button key={x.clave} role="menuitem" className={x.clave === subActual ? 'actual' : ''} aria-current={x.clave === subActual ? 'page' : undefined}
+                        onClick={() => { setAbierto(null); ir(null, x.clave, m.id); }}>{x.t}</button>
+                    ))}
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        );
+      })}
+    </nav>
   );
 }
 
