@@ -1,6 +1,6 @@
 {
   "name": "sistema-clidep",
-  "version": "3.3.0",
+  "version": "3.4.0",
   "description": "Sistema CLIDEP: Núcleo común, Recepción, Nutriólogos, Inventario y App móvil sobre una API REST única y MySQL transaccional (base de operación y base de prueba), con ETL al esquema de reportes",
   "private": true,
   "main": "electron/main.cjs",
@@ -11,7 +11,9 @@
     "escritorio": "node scripts/compilar.js && electron .",
     "exe": "node scripts/compilar.js && electron-builder --win nsis portable --x64",
     "apk": "node scripts/generar-apk.js",
+    "apk-demo": "node scripts/generar-apk.js --demo",
     "prueba": "node prueba/transacciones.js && node prueba/escenarios.js",
+    "prueba-demo": "node scripts/compilar.js && node prueba/demo.js",
     "etl": "node -e \"require('./servidor/env');const b=require('./servidor/bd');b.conBase(process.argv[1]||'operacion',()=>require('./servidor/etl/etl').ejecutar('manual')).then(r=>{console.log(r);process.exit(r.estado==='exitosa'?0:1)})\""
   },
   "engines": {
@@ -28,7 +30,8 @@
     "react": "19.1.0",
     "react-dom": "19.1.0",
     "electron": "33.2.1",
-    "electron-builder": "25.1.8"
+    "electron-builder": "25.1.8",
+    "sql.js": "^1.10.3"
   },
   "author": "Equipo de residencia CLIDEP (ITNL)",
   "build": {
@@ -46,6 +49,10 @@
       "bd/**/*",
       "cliente/dist/**/*",
       "!cliente/dist/apk/**",
+      "!cliente/dist/apk-demo/**",
+      "!cliente/dist/demo/**",
+      "!cliente/dist/movil-demo.*",
+      "!cliente/dist/demo-servidor.cjs",
       "package.json",
       "recursos/ejemplo/**",
       "recursos/icono.png"

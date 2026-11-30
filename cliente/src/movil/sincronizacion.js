@@ -28,7 +28,9 @@ export const escuchar = (f) => { oyentes.add(f); return () => oyentes.delete(f);
 // «Simular sin señal» solo existe en la base de prueba; en la de operación cuenta la señal real.
 export const puedeSimular = () => baseActual() === 'prueba';
 export const simulada = () => { try { return puedeSimular() && localStorage.getItem(CLAVE_SENAL) === '1'; } catch (_) { return false; } };
-export const sinSenal = () => simulada() || (typeof navigator !== 'undefined' && !navigator.onLine) || servidorInalcanzable();
+// En la App de demostración todo corre dentro del celular: la red del teléfono no cuenta, solo «Simular sin señal».
+const sinRed = () => typeof navigator !== 'undefined' && !navigator.onLine && !(typeof window !== 'undefined' && window.__CLIDEP_DEMO__);
+export const sinSenal = () => simulada() || sinRed() || servidorInalcanzable();
 export function simularSinSenal(si) { try { localStorage.setItem(CLAVE_SENAL, si ? '1' : '0'); } catch (_) { /* */ } avisar(); if (!si) sincronizar(true); }
 
 // Fotos de una captura (evidencias y fotos por renglón).
@@ -56,7 +58,7 @@ export const pendiente = (clave) => leer().find((x) => x.clave === clave) || nul
 
 let enviando = false;
 export async function sincronizar(forzar) {
-  if (enviando || simulada() || (typeof navigator !== 'undefined' && !navigator.onLine) || !hayToken()) return { enviados: 0 };
+  if (enviando || simulada() || sinRed() || !hayToken()) return { enviados: 0 };
   if (servidorInalcanzable() && !forzar && leer().every((x) => x.estado !== 'por enviar')) return { enviados: 0 };
   enviando = true;
   let enviados = 0;

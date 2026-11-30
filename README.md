@@ -58,7 +58,7 @@ fotos se guardan en `%APPDATA%\Sistema CLIDEP` (menú Ayuda › Carpeta de datos
 ## 3. App móvil (APK para Android)
 
 1. En una computadora con **Android Studio** instalado (trae Java y el SDK de Android; ábrelo una vez para que termine de descargar el SDK):
-   doble clic en **`generar-apk.bat`** (o `npm run apk`). Deja `instaladores/CLIDEP-App-movil-3.3.0.apk`.
+   doble clic en **`generar-apk.bat`** (o `npm run apk`). Deja `instaladores/CLIDEP-App-movil-3.4.0.apk`.
 2. Copia el APK al celular y ábrelo (Android pide permitir instalar apps de ese origen).
 3. La primera vez la app pide la **dirección del servidor** (la del punto 2.4). El celular debe estar en la misma red Wi-Fi que el servidor,
    o el servidor debe estar en la nube.
@@ -67,6 +67,17 @@ El script crea el proyecto Capacitor en `movil-android/` y una **llave de firma*
 (contraseña `clidep-movil`, o la de `CLIDEP_LLAVE_CONTRASENA`). Guárdala: las actualizaciones del APK deben firmarse con la misma llave.
 La App móvil también funciona sin instalar, en el navegador del celular: `http://<servidor>:3000/movil`.
 
+### App de demostración (CLIDEP Demo)
+
+`npm run apk-demo` genera `instaladores/CLIDEP-App-demo-3.4.0.apk`: la misma App, pero **no se conecta al servidor de la clínica**.
+Trae dentro el servidor del sistema (las mismas rutas y reglas) y una base **SQLite** (sql.js) con los datos de ejemplo de la base de prueba.
+Sirve para enseñar la App sin red, sin MySQL y sin tocar datos reales.
+
+- Se instala aparte de la App real (identificador `mx.clidep.demo`, nombre «CLIDEP Demo»); pueden convivir en el mismo celular.
+- En la entrada se elige **Recepcionista** o **Nutrióloga** con un toque (cuentas de demostración, contraseña `clidep123`).
+- Lo que se captura se guarda en el celular. Cada día empieza con datos nuevos, y en **Cuenta › Reiniciar la demostración** se regresa a los de ejemplo.
+- `prueba/demo.js` revisa en GitHub que el servidor interno funcione con sql.js (`npm run prueba-demo` para correrla en tu computadora).
+
 ### Compilar el .exe y el APK en GitHub (sin instalar Node.js ni Android Studio)
 
 El archivo `.github/workflows/compilar.yml` hace todo en los servidores de GitHub cada vez que se sube un cambio a `main`
@@ -74,9 +85,9 @@ El archivo `.github/workflows/compilar.yml` hace todo en los servidores de GitHu
 
 | Trabajo | Qué hace | Resultado (sección «Artifacts» de la ejecución) |
 |---|---|---|
-| Pruebas del sistema (MySQL 8) | Crea las dos bases en un MySQL 8 real, arranca el servidor y corre `prueba/transacciones.js` y `prueba/escenarios.js` | Verde si todo pasó |
+| Pruebas del sistema (MySQL 8) | Crea las dos bases en un MySQL 8 real, arranca el servidor y corre `prueba/transacciones.js`, `prueba/escenarios.js` y `prueba/demo.js` | Verde si todo pasó |
 | Instalador de Windows (.exe) | `npm run exe` en Windows | `Sistema-CLIDEP-Windows` (instalador y portable) |
-| App móvil (.apk) | `npm run apk` con Java 17 y el SDK de Android | `CLIDEP-App-movil` y, la primera vez, `llave-de-firma-GUARDALA` |
+| App móvil (.apk) | `npm run apk` y `npm run apk-demo` con Java 17 y el SDK de Android | `CLIDEP-App-movil`, `CLIDEP-App-demo` y, la primera vez, `llave-de-firma-GUARDALA` |
 
 1. Crea un repositorio **privado** vacío en GitHub.
 2. Sube el **contenido** de la carpeta `clidep-sistema` (no la carpeta misma), de modo que `.github`, `servidor`, `cliente` y `package.json`

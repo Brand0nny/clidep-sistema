@@ -8,13 +8,19 @@
 //
 // Resultado: instaladores/CLIDEP-App-movil-<versión>.apk, firmado con la llave de la carpeta movil-android/llave
 // (se crea la primera vez; guárdala: las actualizaciones del APK deben firmarse con la misma llave).
+//
+// npm run apk-demo  (generar-apk.js --demo): App de DEMOSTRACIÓN «CLIDEP Demo». No se conecta al servidor de la clínica:
+// trae dentro el servidor del sistema y una base SQLite (sql.js) con los datos de ejemplo. Se instala aparte de la App real
+// (otro identificador) y sale en instaladores/CLIDEP-App-demo-<versión>.apk.
 const { execSync } = require('child_process');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
 
 const RAIZ = path.join(__dirname, '..');
-const PROY = path.join(RAIZ, 'movil-android');
+const DEMO = process.argv.includes('--demo');
+const PROY = path.join(RAIZ, DEMO ? 'movil-android-demo' : 'movil-android');
+const LLAVES = path.join(RAIZ, 'movil-android', 'llave'); // la misma llave firma las dos Apps
 const VERSION = require(path.join(RAIZ, 'package.json')).version;
 const WIN = process.platform === 'win32';
 const paso = (n, t) => console.log(`\n[${n}/6] ${t}`);
@@ -46,22 +52,24 @@ function buscarJava() {
 
   paso(2, 'Compilando la App móvil');
   correr('node scripts/compilar.js', RAIZ);
+  const WWW = path.join(RAIZ, 'cliente', 'dist', DEMO ? 'apk-demo' : 'apk');
+  if (DEMO && !existe(WWW, 'sql-wasm.wasm')) throw new Error('Falta sql.js (la base SQLite de la demostración). Corre npm install y vuelve a intentar.');
 
   paso(3, 'Preparando el proyecto Capacitor (movil-android)');
   fs.mkdirSync(PROY, { recursive: true });
   fs.writeFileSync(path.join(PROY, 'package.json'), JSON.stringify({
-    name: 'clidep-movil', version: VERSION, private: true,
+    name: DEMO ? 'clidep-movil-demo' : 'clidep-movil', version: VERSION, private: true,
     dependencies: { '@capacitor/android': '^6.2.0', '@capacitor/app': '^6.0.0', '@capacitor/core': '^6.2.0' },
     devDependencies: { '@capacitor/cli': '^6.2.0' },
   }, null, 2));
   fs.writeFileSync(path.join(PROY, 'capacitor.config.json'), JSON.stringify({
-    appId: 'mx.clidep.movil', appName: 'CLIDEP', webDir: 'www',
+    appId: DEMO ? 'mx.clidep.demo' : 'mx.clidep.movil', appName: DEMO ? 'CLIDEP Demo' : 'CLIDEP', webDir: 'www',
     // La app habla con el servidor de la clínica por la red local (http): se permite sin cifrado.
     server: { androidScheme: 'http', cleartext: true },
     android: { allowMixedContent: true, backgroundColor: '#F5F4F8' },
   }, null, 2));
   fs.rmSync(path.join(PROY, 'www'), { recursive: true, force: true });
-  copiarDir(path.join(RAIZ, 'cliente', 'dist', 'apk'), path.join(PROY, 'www'));
+  copiarDir(WWW, path.join(PROY, 'www'));
   if (!existe(PROY, 'node_modules', '@capacitor', 'android')) correr('npm install');
   if (!existe(PROY, 'android')) correr('npx cap add android', PROY, entorno);
 
@@ -90,7 +98,7 @@ function buscarJava() {
   correr('npx cap sync android', PROY, entorno);
 
   paso(5, 'Llave de firma');
-  const llaveDir = path.join(PROY, 'llave');
+  const llaveDir = LLAVES;
   const llave = path.join(llaveDir, 'clidep-movil.jks');
   const claveLlave = process.env.CLIDEP_LLAVE_CONTRASENA || 'clidep-movil';
   if (!fs.existsSync(llave) && process.env.CLIDEP_LLAVE_BASE64) {
@@ -110,7 +118,7 @@ function buscarJava() {
   if (!WIN) fs.chmodSync(path.join(PROY, 'android', 'gradlew'), 0o755);
   correr(`${gradlew} assembleRelease -Pandroid.injected.signing.store.file="${llave}" -Pandroid.injected.signing.store.password=${claveLlave} -Pandroid.injected.signing.key.alias=clidep -Pandroid.injected.signing.key.password=${claveLlave}`, path.join(PROY, 'android'), entorno);
   const salida = path.join(PROY, 'android', 'app', 'build', 'outputs', 'apk', 'release', 'app-release.apk');
-  const destino = path.join(RAIZ, 'instaladores', `CLIDEP-App-movil-${VERSION}.apk`);
+  const destino = path.join(RAIZ, 'instaladores', `CLIDEP-App-${DEMO ? 'demo' : 'movil'}-${VERSION}.apk`);
   fs.mkdirSync(path.dirname(destino), { recursive: true });
   fs.copyFileSync(salida, destino);
   console.log(`\nListo: ${path.relative(RAIZ, destino)}\nCópialo al celular y ábrelo para instalarlo (Android pedirá permitir instalar apps de este origen).\n`);

@@ -60,7 +60,11 @@ export async function limpiar(enUso) {
 
 // <img> para una foto local o normal.
 // Una foto que ya está en el servidor («/fotos/…»): en la App instalada hay que pedirla a la dirección del servidor.
-const completa = (ref) => (typeof ref === 'string' && ref.startsWith('/') && esApk() ? servidorActual() + ref : ref);
+// En la App de demostración las fotos del «servidor» están guardadas en el mismo celular.
+const completa = (ref) => {
+  if (typeof ref === 'string' && ref.startsWith('/fotos/') && typeof window !== 'undefined' && window.__CLIDEP_DEMO_FOTO__) return window.__CLIDEP_DEMO_FOTO__(ref);
+  return typeof ref === 'string' && ref.startsWith('/') && esApk() ? servidorActual() + ref : ref;
+};
 export function useFoto(ref) {
   const [src, setSrc] = useState(esLocal(ref) ? '' : completa(ref));
   useEffect(() => {

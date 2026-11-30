@@ -14,6 +14,10 @@ import { useFoto } from './fotos.js';
 import { Atras, Flecha, Nube, Calendario, Persona, Mensaje, Caja, Portapapeles, Telefono, Camara, Palomita, Menos, Mas, Cerrar, Buscar } from '../iconos.jsx';
 import { Marca } from '../marca.jsx';
 
+// App de demostración (APK aparte): trae su propia base SQLite y el servidor del sistema dentro del celular.
+const DEMO = typeof window !== 'undefined' && !!window.__CLIDEP_DEMO__;
+const CUENTAS_DEMO = [['Recepcionista', 'mariana.lopez@clidep.mx', 'Agenda, pacientes y recordatorios'], ['Nutrióloga', 'daniela.garza@clidep.mx', 'Entrega de mercancía y conteo']];
+
 export default function App() { return <ProveedorToast><Raiz /></ProveedorToast>; }
 
 function Raiz() {
@@ -81,19 +85,26 @@ function IniciarSesion({ entrar, cambiarServidor }) {
   const [v, setV] = useState({ correo: '', contrasena: '' });
   const [error, setError] = useState('');
   const [ocupado, setOcupado] = useState(false);
-  async function ir(e) {
-    e.preventDefault();
+  async function entrarCon(datos) {
     setOcupado(true); setError('');
-    try { const r = await iniciarSesion(v); entrar(r.usuario); } catch (x) { setError(x.message); } finally { setOcupado(false); }
+    try { const r = await iniciarSesion(datos); entrar(r.usuario); } catch (x) { setError(x.message); } finally { setOcupado(false); }
   }
+  const ir = (e) => { e.preventDefault(); entrarCon(v); };
   return (
-    <Portada texto="Agenda, pacientes y mercancía de tu sucursal.">
+    <Portada texto={DEMO ? 'Demostración: todo funciona dentro de este celular, sin servidor ni internet.' : 'Agenda, pacientes y mercancía de tu sucursal.'}>
+      {DEMO && (
+        <div className="m-demo-cuentas">
+          <p className="m-nota">Entra con una cuenta de ejemplo de la sucursal Apodaca 1:</p>
+          {CUENTAS_DEMO.map(([t, correo, d]) => <button key={correo} type="button" className="m-fila-enlace" disabled={ocupado} onClick={() => entrarCon({ correo, contrasena: 'clidep123' })}><span><b>{t}</b><small>{d}</small></span><Flecha tam={18} /></button>)}
+          <p className="m-nota">O escribe una cuenta abajo; todas las cuentas de ejemplo usan la contraseña clidep123.</p>
+        </div>
+      )}
       <form onSubmit={ir}>
         <Campo t="Correo"><input type="email" value={v.correo} onChange={(e) => setV({ ...v, correo: e.target.value })} autoComplete="username" required /></Campo>
         <Campo t="Contraseña"><input type="password" value={v.contrasena} onChange={(e) => setV({ ...v, contrasena: e.target.value })} autoComplete="current-password" required /></Campo>
         {error && <p className="m-error" role="alert">{error}</p>}
         <button className="m-btn prim" disabled={ocupado}>{ocupado ? 'Entrando…' : 'Entrar'}</button>
-        {cambiarServidor && <button type="button" className="m-enlace" onClick={cambiarServidor}>Cambiar servidor ({servidorActual().replace(/^https?:\/\//, '')})</button>}
+        {cambiarServidor && !DEMO && <button type="button" className="m-enlace" onClick={cambiarServidor}>Cambiar servidor ({servidorActual().replace(/^https?:\/\//, '')})</button>}
       </form>
     </Portada>
   );
@@ -156,7 +167,7 @@ function Inicio({ usuario, salir }) {
         {actual ? <button className="m-atras" onClick={ctx.volver} aria-label="Atrás"><Atras tam={22} /></button> : <Marca tam={32} />}
         <div className="m-titulo">
           <h1>{titulo}</h1>
-          {!actual && <span>{usuario.sucursal || ROLES[usuario.rol]}{baseActual() === 'prueba' && <em className="m-base-prueba">Base de prueba</em>}</span>}
+          {!actual && <span>{usuario.sucursal || ROLES[usuario.rol]}{baseActual() === 'prueba' && <em className="m-base-prueba">{DEMO ? 'Demostración' : 'Base de prueba'}</em>}</span>}
         </div>
         {!actual && <button className="m-cuenta" onClick={() => ctx.abrir('cuenta')}>Cuenta</button>}
       </header>
@@ -190,7 +201,7 @@ function Senal({ abrir }) {
   const errores = c.filter((x) => x.estado === 'error').length;
   const sin = S.sinSenal();
   if (!sin && !n) return null;
-  const estado = S.simulada() ? 'Sin señal (simulada)' : !navigator.onLine ? 'Sin señal' : servidorInalcanzable() ? 'Sin conexión con el servidor' : 'Enviando';
+  const estado = S.simulada() ? 'Sin señal (simulada)' : !navigator.onLine && !DEMO ? 'Sin señal' : servidorInalcanzable() ? 'Sin conexión con el servidor' : 'Enviando';
   const detalle = errores ? `${cuenta(errores, 'captura no se pudo enviar', 'capturas no se pudieron enviar')}. Revísalas.`
     : n ? `${cuenta(n, 'captura guardada', 'capturas guardadas')} en el celular.` : 'Lo que captures se guarda en el celular.';
   return <button type="button" onClick={abrir} className={'m-senal' + (errores ? ' error' : sin ? ' sin' : '')}><Nube tam={17} /><b>{estado}</b><span>{detalle}</span></button>;
@@ -933,11 +944,12 @@ function Cuenta({ ctx }) {
       <div><dt>Sesión iniciada como</dt><dd>{usuario.nombre}</dd></div>
       <div><dt>Puesto</dt><dd>{ROLES[usuario.rol]}</dd></div>
       {usuario.sucursal && <div><dt>Sucursal</dt><dd>{usuario.sucursal}</dd></div>}
-      <div><dt>Datos</dt><dd>{baseActual() === 'prueba' ? 'Base de prueba (para practicar)' : 'Base de la clínica'}</dd></div>
-      {esApk() && <div><dt>Servidor</dt><dd>{servidorActual().replace(/^https?:\/\//, '')}</dd></div>}
+      <div><dt>Datos</dt><dd>{DEMO ? 'Demostración guardada en este celular' : baseActual() === 'prueba' ? 'Base de prueba (para practicar)' : 'Base de la clínica'}</dd></div>
+      {esApk() && !DEMO && <div><dt>Servidor</dt><dd>{servidorActual().replace(/^https?:\/\//, '')}</dd></div>}
     </dl>
     <button className="m-fila-enlace" onClick={() => ctx.abrir('envios')}><span><b>Envíos guardados en el celular</b><small>{n ? cuenta(n, 'captura por enviar', 'capturas por enviar') : 'Nada por enviar'}</small></span><Flecha tam={18} /></button>
     {n > 0 && <Aviso titulo={`Tienes ${cuenta(n, 'captura', 'capturas')} sin enviar`}><p>Si cierras sesión se quedan guardadas en el celular y se envían cuando vuelvas a entrar con tu cuenta y haya señal.</p></Aviso>}
+    {DEMO && <Confirmable texto="Reiniciar la demostración" pregunta="Se borra todo lo que se capturó en la demostración y vuelven los datos de ejemplo de hoy." si="Sí, reiniciar" hacer={() => window.__CLIDEP_DEMO_REINICIAR__()} />}
     <div className="m-pie"><button className="m-btn peligro m-salir" onClick={ctx.salir}>Cerrar sesión</button></div>
   </>);
 }

@@ -277,3 +277,10 @@ mark { padding: 0 3px; background: linear-gradient(transparent 14%, var(--marcat
 .toast svg { flex: none; margin-top: 1px; color: #A7E3C6; }
 .toast.error { background: #7E1626; }
 .toast.error svg { color: #FFC2CC; }
+
+/* App de demostración: cuentas de ejemplo en la entrada */
+.m-demo-cuentas { display: flex; flex-direction: column; gap: 10px; padding: 0 24px 8px; }
+.m-demo-cuentas .m-fila-enlace[disabled] { opacity: .5; }
+.m-demo-cargando { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 10px; padding: 0 28px; background: var(--hoja); }
+.m-demo-cargando b { font-size: 26px; letter-spacing: .04em; }
+.m-demo-cargando p { margin: 0; color: var(--tinta-2); }

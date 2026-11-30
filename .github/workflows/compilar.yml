@@ -62,6 +62,8 @@ jobs:
         run: node prueba/transacciones.js
       - name: Escenarios de días reales de trabajo
         run: node prueba/escenarios.js
+      - name: App de demostración (servidor interno con SQLite, sin MySQL)
+        run: node prueba/demo.js
       - name: Bitácora del servidor (si algo falló)
         if: failure()
         run: cat servidor.log
@@ -104,10 +106,17 @@ jobs:
         run: echo "ANDROID_HOME=$ANDROID_HOME" && ls "$ANDROID_HOME/platforms"
       - run: npm install
       - run: npm run apk
+      - name: App de demostración (CLIDEP Demo, con su propia base SQLite)
+        run: npm run apk-demo
       - uses: actions/upload-artifact@v4
         with:
           name: CLIDEP-App-movil
-          path: instaladores/*.apk
+          path: instaladores/CLIDEP-App-movil-*.apk
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: CLIDEP-App-demo
+          path: instaladores/CLIDEP-App-demo-*.apk
           if-no-files-found: error
       - name: Guardar la llave de firma (solo si se creó en esta ejecución)
         if: env.CLIDEP_LLAVE_BASE64 == ''
