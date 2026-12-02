@@ -160,8 +160,10 @@ jobs:
         run: |
           set -e
           sudo DIR_SISTEMA=/opt/clidep clidep-respaldo
-          R=$(ls -t /var/clidep/respaldos/clidep_*.sql.gz | head -1); echo "respaldo: $R"
-          gunzip -c "$R" | grep -q 'CREATE TABLE `usuario`' && echo "✓ el respaldo trae la base completa"
+          # la carpeta de respaldos es privada: solo root puede verla
+          ! ls /var/clidep/respaldos > /dev/null 2>&1 && echo "✓ los respaldos no los lee cualquier usuario"
+          R=$(sudo sh -c "ls -t /var/clidep/respaldos/clidep_*.sql.gz" | head -1); echo "respaldo: $R"
+          sudo gunzip -c "$R" | grep -q 'CREATE TABLE `usuario`' && echo "✓ el respaldo trae la base completa"
           # cambio después del respaldo, que la restauración debe deshacer
           sudo mysql clidep -e "UPDATE usuario SET nombre_completo='Cambio despues del respaldo' WHERE correo='admin@clidep.mx'"
           echo RESTAURAR | sudo bash /opt/clidep/scripts/nube/restaurar.sh "$R"
