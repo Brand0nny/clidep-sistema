@@ -108,6 +108,8 @@ hacer "cd $DIR && npm run instalar-bd -- $OPC"
 hacer "chown -R $USUARIO:$USUARIO $DIR $FOTOS && chown root:$USUARIO $RESPALDOS"
 
 paso "6/8 Servicio que arranca solo"
+# La ruta real de node (con NodeSource es /usr/bin/node; con otros instaladores puede ser /usr/local/bin/node).
+NODE_BIN="$(command -v node || echo /usr/bin/node)"
 escribir /etc/systemd/system/clidep.service <<UNIT
 [Unit]
 Description=Sistema CLIDEP
@@ -118,7 +120,7 @@ Requires=mysql.service
 User=$USUARIO
 WorkingDirectory=$DIR
 Environment=NODE_ENV=production
-ExecStart=/usr/bin/node servidor/index.js
+ExecStart=$NODE_BIN servidor/index.js
 Restart=always
 RestartSec=5
 NoNewPrivileges=true
