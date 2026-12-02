@@ -15,6 +15,8 @@ const { pool, conBase, hayPrueba } = require('./bd');
 const { actualizarEsquema } = require('./actualizar-esquema');
 
 const app = express();
+// En la nube el sistema queda detrás de Caddy (HTTPS): se confía solo en el proxy de la misma máquina.
+app.set('trust proxy', 'loopback');
 // La App móvil instalada (APK) llama a la API desde otro origen: se permite con el token en el encabezado (sin cookies).
 function cors(req, res, next) {
   res.setHeader('Access-Control-Allow-Origin', '*');

@@ -27,7 +27,7 @@ function renombrar(sql, n) {
 }
 
 async function conectar(c) {
-  return mysql.createConnection({ host: c.host || 'localhost', port: Number(c.port || 3306), user: c.user || 'root', password: c.password || '', multipleStatements: true, dateStrings: true });
+  return mysql.createConnection({ host: c.host || 'localhost', port: Number(c.port || 3306), user: c.user || 'root', password: c.password || '', multipleStatements: true, dateStrings: true, ...(c.ssl ? { ssl: c.ssl } : {}) });
 }
 
 async function existe(c, n) {
@@ -130,6 +130,12 @@ async function instalar({ conexion = {}, operacion = 'crear-si-falta', prueba = 
   return res;
 }
 
+// ¿Ya existe la base de operación? (para no pedir la cuenta del administrador si no se va a crear)
+async function existeOperacion(conexion) {
+  const c = await conectar(conexion);
+  try { return await existe(c, nombres().operacion); } finally { await c.end(); }
+}
+
 // Prueba la conexión (para la configuración inicial del .exe).
 async function probarConexion(conexion) {
   const c = await conectar(conexion);
@@ -137,4 +143,4 @@ async function probarConexion(conexion) {
   finally { await c.end(); }
 }
 
-module.exports = { instalar, probarConexion, nombres, CONTRASENA_PRUEBA };
+module.exports = { instalar, probarConexion, existeOperacion, nombres, CONTRASENA_PRUEBA };

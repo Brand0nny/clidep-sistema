@@ -58,7 +58,7 @@ fotos se guardan en `%APPDATA%\Sistema CLIDEP` (menú Ayuda › Carpeta de datos
 ## 3. App móvil (APK para Android)
 
 1. En una computadora con **Android Studio** instalado (trae Java y el SDK de Android; ábrelo una vez para que termine de descargar el SDK):
-   doble clic en **`generar-apk.bat`** (o `npm run apk`). Deja `instaladores/CLIDEP-App-movil-3.4.0.apk`.
+   doble clic en **`generar-apk.bat`** (o `npm run apk`). Deja `instaladores/CLIDEP-App-movil-3.5.0.apk`.
 2. Copia el APK al celular y ábrelo (Android pide permitir instalar apps de ese origen).
 3. La primera vez la app pide la **dirección del servidor** (la del punto 2.4). El celular debe estar en la misma red Wi-Fi que el servidor,
    o el servidor debe estar en la nube.
@@ -69,7 +69,7 @@ La App móvil también funciona sin instalar, en el navegador del celular: `http
 
 ### App de demostración (CLIDEP Demo)
 
-`npm run apk-demo` genera `instaladores/CLIDEP-App-demo-3.4.0.apk`: la misma App, pero **no se conecta al servidor de la clínica**.
+`npm run apk-demo` genera `instaladores/CLIDEP-App-demo-3.5.0.apk`: la misma App, pero **no se conecta al servidor de la clínica**.
 Trae dentro el servidor del sistema (las mismas rutas y reglas) y una base **SQLite** (sql.js) con los datos de ejemplo de la base de prueba.
 Sirve para enseñar la App sin red, sin MySQL y sin tocar datos reales.
 
@@ -112,6 +112,36 @@ npm run escritorio               # la misma aplicación de escritorio del .exe, 
 Opciones de `instalar-bd`: `-- --solo-prueba` (solo vuelve a crear la de prueba), `-- --sin-prueba`, `-- --reinstalar-operacion`
 (borra la de la clínica; pide escribir BORRAR). En un servidor en la nube pon `URL_PUBLICA` en `.env` para que el sistema muestre esa
 dirección a la App móvil.
+
+### Servidor en la nube (un comando)
+
+En un servidor Ubuntu 22.04 o 24.04 (DigitalOcean, AWS Lightsail…) con un dominio que ya apunte a su IP:
+
+```bash
+sudo git clone https://github.com/Brand0nny/clidep-sistema.git /opt/clidep
+cd /opt/clidep && sudo bash scripts/nube/instalar-servidor.sh sistema.clidep.mx
+```
+
+El script instala MySQL, Node.js 20 y Caddy; crea un usuario de MySQL propio (no usa root) y el `.env`; crea las bases (pide la cuenta
+del administrador); deja el sistema como servicio que arranca solo; activa HTTPS con certificado automático; cierra el firewall
+(solo SSH, 80 y 443: MySQL no queda expuesto) y programa un respaldo cada noche. Se puede volver a correr sin perder datos.
+`--simular` muestra lo que haría sin cambiar nada; `--sin-prueba` no crea la base de prueba. En GitHub, el trabajo
+«Instalación en un servidor Ubuntu (nube)» lo prueba completo en cada cambio, con respaldo y restauración.
+
+| Tarea | Comando |
+|---|---|
+| Respaldo ahora (la base de la clínica y las fotos, se guardan 14 días en `/var/clidep/respaldos`) | `sudo DIR_SISTEMA=/opt/clidep clidep-respaldo` |
+| Regresar a un respaldo (pide escribir RESTAURAR y antes respalda cómo estaba) | `sudo bash scripts/nube/restaurar.sh /var/clidep/respaldos/clidep_<fecha>.sql.gz [fotos_<fecha>.tgz]` |
+| Actualizar a la última versión de GitHub (respalda antes) | `sudo bash scripts/nube/actualizar.sh` |
+| Ver el registro del sistema | `journalctl -u clidep -f` |
+
+Las computadoras de las sucursales instalan el .exe y eligen **Conectarse a un servidor** con `https://sistema.clidep.mx`; la App
+móvil usa la misma dirección. Copia los respaldos fuera del servidor con regularidad (por ejemplo a almacenamiento S3).
+
+**Base de datos administrada** (DigitalOcean Managed MySQL, AWS RDS…) en lugar de MySQL en el mismo servidor: estas bases exigen
+conexión cifrada. Pon en `.env` `DB_SSL=1` y en `DB_SSL_CA` la ruta del certificado que da el proveedor en su panel; el sistema
+comprueba con él que se conecta a la base correcta. Todas las tablas tienen llave primaria y no hay disparadores ni funciones
+almacenadas, como piden esos servicios. `prueba/ssl.js` revisa en GitHub la conexión cifrada.
 
 Cuentas de la **base de prueba** (contraseña `clidep123`):
 

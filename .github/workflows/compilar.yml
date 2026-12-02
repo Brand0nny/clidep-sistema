@@ -64,6 +64,8 @@ jobs:
         run: node prueba/escenarios.js
       - name: App de demostración (servidor interno con SQLite, sin MySQL)
         run: node prueba/demo.js
+      - name: Conexión cifrada a MySQL (base administrada en la nube)
+        run: node prueba/ssl.js
       - name: Bitácora del servidor (si algo falló)
         if: failure()
         run: cat servidor.log
@@ -124,3 +126,54 @@ jobs:
         with:
           name: llave-de-firma-GUARDALA
           path: movil-android/llave/clidep-movil.jks
+
+  nube:
+    name: Instalación en un servidor Ubuntu (nube)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Copiar el sistema a /opt/clidep, como en el servidor de la nube
+        run: sudo cp -r "$GITHUB_WORKSPACE" /opt/clidep
+      - name: MySQL del servidor (en GitHub la cuenta root tiene contraseña «root»)
+        run: |
+          printf '[client]\nuser=root\npassword=root\n' | sudo tee /root/.my.cnf > /dev/null
+          sudo systemctl start mysql
+      - name: Instalar con el script (sin preguntas)
+        run: sudo ADMIN_CORREO=admin@clidep.mx ADMIN_CONTRASENA=AdminNube2026 bash /opt/clidep/scripts/nube/instalar-servidor.sh prueba.clidep.mx
+      - name: Revisar la instalación
+        run: |
+          set -e
+          systemctl is-active clidep
+          curl -fsS http://localhost:3000/api/servidor
+          echo
+          # el administrador entra a la base de la clínica
+          curl -fsS -X POST http://localhost:3000/api/nucleo/sesion -H 'Content-Type: application/json' \
+            -d '{"correo":"admin@clidep.mx","contrasena":"AdminNube2026"}' | grep -q token && echo "✓ el administrador entra"
+          # MySQL y el puerto 3000 no quedan abiertos en el firewall; HTTP pasa por Caddy (redirige a HTTPS)
+          sudo ufw status | tee /dev/stderr | grep -qE '3306|3000' && { echo "✗ puerto expuesto"; exit 1; } || echo "✓ firewall solo con SSH, 80 y 443"
+          sudo caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
+          curl -sI -H 'Host: prueba.clidep.mx' http://127.0.0.1/ | head -1 | grep -qE ' 30[18] ' && echo "✓ Caddy redirige a HTTPS"
+          sudo test "$(sudo stat -c %a /opt/clidep/.env)" = 600 && echo "✓ .env solo legible por su dueño"
+          sudo grep -q '^DB_USER=clidep' /opt/clidep/.env && echo "✓ el sistema no usa root de MySQL"
+          test -f /etc/cron.d/clidep-respaldo && echo "✓ respaldo de cada noche programado"
+      - name: Respaldo y restauración
+        run: |
+          set -e
+          sudo DIR_SISTEMA=/opt/clidep clidep-respaldo
+          R=$(ls -t /var/clidep/respaldos/clidep_*.sql.gz | head -1); echo "respaldo: $R"
+          gunzip -c "$R" | grep -q 'CREATE TABLE `usuario`' && echo "✓ el respaldo trae la base completa"
+          # cambio después del respaldo, que la restauración debe deshacer
+          sudo mysql clidep -e "UPDATE usuario SET nombre_completo='Cambio despues del respaldo' WHERE correo='admin@clidep.mx'"
+          echo RESTAURAR | sudo bash /opt/clidep/scripts/nube/restaurar.sh "$R"
+          test "$(sudo mysql -N clidep -e "SELECT nombre_completo FROM usuario WHERE correo='admin@clidep.mx'")" != 'Cambio despues del respaldo' && echo "✓ la restauración regresa los datos"
+          for i in $(seq 1 20); do curl -fsS http://localhost:3000/api/servidor > /dev/null && break; sleep 1; done
+          curl -fsS http://localhost:3000/api/servidor > /dev/null && echo "✓ el sistema volvió a arrancar"
+      - name: Correr el script otra vez no rompe nada
+        run: |
+          set -e
+          sudo bash /opt/clidep/scripts/nube/instalar-servidor.sh prueba.clidep.mx < /dev/null
+          curl -fsS -X POST http://localhost:3000/api/nucleo/sesion -H 'Content-Type: application/json' \
+            -d '{"correo":"admin@clidep.mx","contrasena":"AdminNube2026"}' | grep -q token && echo "✓ la base y la cuenta siguen igual"
+      - name: Registro del sistema si algo falló
+        if: failure()
+        run: sudo journalctl -u clidep -n 80 --no-pager; sudo journalctl -u caddy -n 30 --no-pager

@@ -3,6 +3,7 @@
 // y ROLLBACK ante cualquier error, de modo que la base nunca queda a medias.
 const mysql = require('mysql2/promise');
 const monitor = require('./monitor');
+const { opcionesSsl } = require('./ssl');
 
 const cfg = {
   host: process.env.DB_HOST || 'localhost',
@@ -15,6 +16,7 @@ const cfg = {
   decimalNumbers: true,     // DECIMAL llega como número
   supportBigNumbers: true,
   timezone: 'local',
+  ...opcionesSsl(),         // DB_SSL=1: conexión cifrada para una base administrada en la nube
 };
 // Dos bases en el mismo servidor: la de OPERACIÓN (datos reales de la clínica) y la de PRUEBA (datos ficticios para
 // practicar y hacer demostraciones). Cada petición trae la base con la que inició sesión el usuario y todo lo que

@@ -8,7 +8,8 @@
 require('../servidor/env');
 const readline = require('readline');
 const crypto = require('crypto');
-const { instalar, nombres } = require('./instalador');
+const { instalar, existeOperacion, nombres } = require('./instalador');
+const { opcionesSsl } = require('../servidor/ssl');
 
 const args = process.argv.slice(2);
 const si = (x) => args.includes(x);
@@ -34,6 +35,7 @@ function preguntar(t, { oculto = false } = {}) {
       const contrasena = process.env.ADMIN_CONTRASENA || crypto.randomBytes(6).toString('base64url');
       return { nombre: process.env.ADMIN_NOMBRE || 'Administrador', correo: process.env.ADMIN_CORREO || 'admin@clidep.mx', contrasena, debeCambiar: !process.env.ADMIN_CONTRASENA };
     }
+    if (!process.stdin.isTTY) throw new Error('No hay terminal para preguntar la cuenta del administrador: usa -y con ADMIN_CORREO y ADMIN_CONTRASENA.');
     console.log('\nCuenta del administrador (rol Dirección) para la base de operación:');
     const nombre = (await preguntar('  Nombre: ')) || 'Administrador';
     const correo = await preguntar('  Correo: ');
@@ -41,8 +43,10 @@ function preguntar(t, { oculto = false } = {}) {
     while (contrasena.length < 8) contrasena = await preguntar('  Contraseña (mínimo 8 caracteres): ', { oculto: true });
     return { nombre, correo, contrasena, debeCambiar: false };
   };
-  if (operacion !== 'no') admin = await pedirAdmin();
-  const conexion = { host: process.env.DB_HOST, port: process.env.DB_PORT, user: process.env.DB_USER, password: process.env.DB_PASSWORD };
+  const conexion = { host: process.env.DB_HOST, port: process.env.DB_PORT, user: process.env.DB_USER, password: process.env.DB_PASSWORD, ...opcionesSsl() };
+  // Si la base de la clínica ya existe y no se va a reinstalar, no hace falta la cuenta del administrador.
+  const yaExiste = operacion === 'crear-si-falta' && await existeOperacion(conexion);
+  if (operacion !== 'no' && !yaExiste) admin = await pedirAdmin();
   console.log('');
   const r = await instalar({ conexion, operacion, prueba: !si('--sin-prueba'), admin });
   if ((r.operacion === 'creada' || r.operacion === 'reinstalada') && admin.debeCambiar) {
