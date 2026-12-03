@@ -8,7 +8,7 @@ const raiz = path.join(__dirname, '..', 'cliente');
 const dist = path.join(raiz, 'dist');
 fs.rmSync(dist, { recursive: true, force: true });
 fs.mkdirSync(dist, { recursive: true });
-for (const f of ['index.html', 'movil.html', 'movil.webmanifest', 'marca.svg']) if (fs.existsSync(path.join(raiz, f))) fs.copyFileSync(path.join(raiz, f), path.join(dist, f));
+for (const f of ['index.html', 'movil.html', 'movil.webmanifest', 'marca.svg', 'icono-180.png', 'icono-192.png', 'icono-512.png']) if (fs.existsSync(path.join(raiz, f))) fs.copyFileSync(path.join(raiz, f), path.join(dist, f));
 // Letra Atkinson Hyperlegible Next (Braille Institute, licencia OFL): va dentro del sistema, funciona sin internet.
 const copiarFuentes = (destino) => { fs.mkdirSync(destino, { recursive: true }); for (const f of fs.readdirSync(path.join(raiz, 'fuentes'))) fs.copyFileSync(path.join(raiz, 'fuentes', f), path.join(destino, f)); };
 const comun = {
@@ -58,7 +58,7 @@ Promise.all([
   fs.mkdirSync(apk, { recursive: true });
   copiarFuentes(path.join(dist, 'fuentes'));
   copiarFuentes(path.join(apk, 'fuentes'));
-  for (const f of ['movil.js', 'movil.css', 'movil.webmanifest', 'marca.svg']) if (fs.existsSync(path.join(dist, f))) fs.copyFileSync(path.join(dist, f), path.join(apk, f));
+  for (const f of ['movil.js', 'movil.css', 'movil.webmanifest', 'marca.svg', 'icono-180.png', 'icono-192.png', 'icono-512.png']) if (fs.existsSync(path.join(dist, f))) fs.copyFileSync(path.join(dist, f), path.join(apk, f));
   const html = fs.readFileSync(path.join(dist, 'movil.html'), 'utf8').replace(/(href|src)="\/(?!\/)/g, '$1="./');
   fs.writeFileSync(path.join(apk, 'index.html'), html);
   // Copia de la App de demostración para su APK (y en /demo/ del servidor, para verla en el navegador).

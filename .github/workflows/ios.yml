@@ -1,0 +1,29 @@
+# Compila la App de iPhone (iOS) de CLIDEP en una máquina Mac de GitHub, conectada al servidor en la nube (AWS).
+# Se corre a mano (Actions › «App de iPhone» › Run workflow) porque las máquinas Mac gastan los minutos de GitHub
+# diez veces más rápido. Resultado: la App para el simulador de iPhone de Xcode (sin firma). Para instalarla en un
+# iPhone real hay que firmarla con una cuenta de Apple Developer (ver scripts/generar-ios.js).
+name: App de iPhone
+
+on:
+  workflow_dispatch:
+
+jobs:
+  ios:
+    name: App de iPhone (simulador)
+    runs-on: macos-14
+    timeout-minutes: 40
+    env:
+      CLIDEP_SERVIDOR: https://16-58-131-133.sslip.io
+      ELECTRON_SKIP_BINARY_DOWNLOAD: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm install --no-audit --no-fund
+      - run: node scripts/generar-ios.js
+      - uses: actions/upload-artifact@v4
+        with:
+          name: CLIDEP-iOS-simulador
+          path: instaladores/CLIDEP-iOS-simulador-*.zip
+          if-no-files-found: error
