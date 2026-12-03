@@ -1,0 +1,26 @@
+# Sube a Amazon S3 los archivos que necesita un servidor temporal en AWS para cargar la base demo
+# (instalador, esquemas .sql, servidor y fotos de ejemplo). No lleva contraseñas: solo recibe una
+# dirección de subida firmada que vence en 15 minutos y que solo sirve para escribir ese archivo.
+name: Subir instalador a AWS
+
+on:
+  workflow_dispatch:
+    inputs:
+      url:
+        description: Dirección firmada de subida (PUT) de Amazon S3
+        required: true
+
+jobs:
+  subir:
+    name: Empaquetar y subir
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Empaquetar
+        run: |
+          tar czf carga.tgz bd scripts servidor recursos/ejemplo recursos/certificados/LEEME.txt package.json $( [ -f package-lock.json ] && echo package-lock.json )
+          ls -la carga.tgz
+      - name: Subir a S3
+        env:
+          URL: ${{ inputs.url }}
+        run: curl -fsS -X PUT --upload-file carga.tgz "$URL" && echo "Subido."
