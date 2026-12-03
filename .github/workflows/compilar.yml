@@ -115,10 +115,20 @@ jobs:
       - run: npm run apk
       - name: App de demostración (CLIDEP Demo, con su propia base SQLite)
         run: npm run apk-demo
+      - name: App conectada al servidor en la nube (AWS)
+        env:
+          # Servidor de demostración en AWS (EC2 + RDS). No es secreto: es la dirección pública del sistema.
+          CLIDEP_SERVIDOR: https://16-58-131-133.sslip.io
+        run: npm run apk -- --nube
       - uses: actions/upload-artifact@v4
         with:
           name: CLIDEP-App-movil
           path: instaladores/CLIDEP-App-movil-*.apk
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: CLIDEP-App-nube
+          path: instaladores/CLIDEP-App-nube-*.apk
           if-no-files-found: error
       - uses: actions/upload-artifact@v4
         with:
