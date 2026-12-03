@@ -32,7 +32,12 @@ app.use(express.json({ limit: '2mb' }));
 // Base de cada petición: la de operación, salvo que la sesión sea en la base de prueba.
 app.use('/api', async (req, res, next) => {
   req.base = req.get('X-Base') === 'prueba' ? 'prueba' : 'operacion';
-  if (req.base === 'prueba' && !(await hayPrueba())) return res.status(400).json({ error: 'La base de prueba no está instalada en este servidor.' });
+  if (req.base === 'prueba' && !(await hayPrueba())) {
+    // Iniciar sesión no depende de la base que recuerde el equipo (el servidor busca la cuenta): así un equipo que antes
+    // usó la base de prueba puede entrar a un servidor que ya no la tiene (por ejemplo, al cambiar a la base en la nube).
+    if (req.method === 'POST' && req.path === '/nucleo/sesion') req.base = 'operacion';
+    else return res.status(400).json({ error: 'La base de prueba no está instalada en este servidor.' });
+  }
   conBase(req.base, next);
 });
 // Datos públicos del servidor: si tiene base de prueba y en qué direcciones lo encuentra la App móvil.

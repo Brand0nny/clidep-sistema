@@ -33,6 +33,7 @@ export class ErrorApi extends Error { constructor(m, s, extra) { super(m); this.
 // La App pide una sesión larga (no se vuelve a escribir la contraseña cada día) y guarda los datos del usuario
 // para poder abrirse sin señal.
 export async function iniciarSesion(datos) {
+  base = 'operacion';   // la base la decide el servidor según la cuenta; no se usa la que recordaba el equipo
   const r = await api('POST', '/nucleo/sesion', { ...datos, ...(MOVIL ? { dispositivo: 'movil' } : {}) });
   fijarToken(r.token, r.usuario.base || 'operacion');
   if (MOVIL) recordarUsuario(r.usuario);
