@@ -17,7 +17,7 @@ const cfg = {
   supportBigNumbers: true,
   timezone: 'local',
   ...opcionesSsl(),         // DB_SSL=1: conexión cifrada para una base administrada en la nube
-  connectTimeout: 60000,    // una base en la nube en pausa (Aurora Serverless) tarda unos segundos en despertar
+  connectTimeout: 60000,    // una base en la nube (Amazon RDS) lejana o recién encendida puede tardar en responder
 };
 // Dos bases en el mismo servidor: la de OPERACIÓN (datos reales de la clínica) y la de PRUEBA (datos ficticios para
 // practicar y hacer demostraciones). Cada petición trae la base con la que inició sesión el usuario y todo lo que
