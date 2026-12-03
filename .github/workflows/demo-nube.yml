@@ -1,4 +1,4 @@
-# Base de datos DEMOSTRATIVA en la nube (Amazon RDS for MySQL 8.0, db.t4g.micro en us-east-2: la del MVP para presentar el sistema).
+# Base de datos DEMOSTRATIVA en la nube (Amazon RDS for MySQL 8.4, db.t4g.micro en us-east-2: la del MVP para presentar el sistema).
 # Carga en ella los datos de prueba del sistema con el mismo instalador de siempre: sucursales, usuarios de demostración
 # (contraseña clidep123), pacientes, movimientos, y citas de HOY y de mañana. Por eso corre cada mañana: la demostración
 # siempre tiene agenda del día. También se puede correr a mano (Actions › Base demo en la nube › Run workflow).
