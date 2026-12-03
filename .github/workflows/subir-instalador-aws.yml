@@ -1,5 +1,5 @@
 # Sube a Amazon S3 los archivos que necesita un servidor temporal en AWS para cargar la base demo
-# (instalador, esquemas .sql, servidor y fotos de ejemplo). No lleva contraseñas: solo recibe una
+# (instalador, esquemas .sql, servidor, cliente compilado y fotos de ejemplo). No lleva contraseñas: solo recibe una
 # dirección de subida firmada que vence en 15 minutos y que solo sirve para escribir ese archivo.
 name: Subir instalador a AWS
 
@@ -16,9 +16,16 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Compilar el cliente (escritorio en el navegador y App móvil)
+        env:
+          ELECTRON_SKIP_BINARY_DOWNLOAD: '1'
+        run: npm install --no-audit --no-fund && node scripts/compilar.js
       - name: Empaquetar
         run: |
-          tar czf carga.tgz bd scripts servidor recursos/ejemplo recursos/certificados/LEEME.txt package.json $( [ -f package-lock.json ] && echo package-lock.json )
+          tar czf carga.tgz --exclude='cliente/dist/apk' --exclude='cliente/dist/apk-demo' bd scripts servidor cliente/dist recursos/ejemplo recursos/certificados/LEEME.txt package.json $( [ -f package-lock.json ] && echo package-lock.json )
           ls -la carga.tgz
       - name: Subir a S3
         env:

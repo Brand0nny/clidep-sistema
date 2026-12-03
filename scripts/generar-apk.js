@@ -12,6 +12,9 @@
 // npm run apk-demo  (generar-apk.js --demo): App de DEMOSTRACIÓN «CLIDEP Demo». No se conecta al servidor de la clínica:
 // trae dentro el servidor del sistema y una base SQLite (sql.js) con los datos de ejemplo. Se instala aparte de la App real
 // (otro identificador) y sale en instaladores/CLIDEP-App-demo-<versión>.apk.
+//
+// CLIDEP_SERVIDOR=https://… npm run apk -- --nube: la App normal que ya trae la dirección del servidor en la nube
+// (sale en instaladores/CLIDEP-App-nube-<versión>.apk).
 const { execSync } = require('child_process');
 const fs = require('fs');
 const os = require('os');
@@ -19,6 +22,9 @@ const path = require('path');
 
 const RAIZ = path.join(__dirname, '..');
 const DEMO = process.argv.includes('--demo');
+// --nube: la App normal con la dirección del servidor en la nube de fábrica (CLIDEP_SERVIDOR=https://…); sale como CLIDEP-App-nube.
+const NUBE = !DEMO && process.argv.includes('--nube');
+if (NUBE && !/^https:\/\//.test(process.env.CLIDEP_SERVIDOR || '')) throw new Error('Para --nube define CLIDEP_SERVIDOR con la dirección https del servidor.');
 const PROY = path.join(RAIZ, DEMO ? 'movil-android-demo' : 'movil-android');
 const LLAVES = path.join(RAIZ, 'movil-android', 'llave'); // la misma llave firma las dos Apps
 const VERSION = require(path.join(RAIZ, 'package.json')).version;
@@ -118,7 +124,7 @@ function buscarJava() {
   if (!WIN) fs.chmodSync(path.join(PROY, 'android', 'gradlew'), 0o755);
   correr(`${gradlew} assembleRelease -Pandroid.injected.signing.store.file="${llave}" -Pandroid.injected.signing.store.password=${claveLlave} -Pandroid.injected.signing.key.alias=clidep -Pandroid.injected.signing.key.password=${claveLlave}`, path.join(PROY, 'android'), entorno);
   const salida = path.join(PROY, 'android', 'app', 'build', 'outputs', 'apk', 'release', 'app-release.apk');
-  const destino = path.join(RAIZ, 'instaladores', `CLIDEP-App-${DEMO ? 'demo' : 'movil'}-${VERSION}.apk`);
+  const destino = path.join(RAIZ, 'instaladores', `CLIDEP-App-${DEMO ? 'demo' : NUBE ? 'nube' : 'movil'}-${VERSION}.apk`);
   fs.mkdirSync(path.dirname(destino), { recursive: true });
   fs.copyFileSync(salida, destino);
   console.log(`\nListo: ${path.relative(RAIZ, destino)}\nCópialo al celular y ábrelo para instalarlo (Android pedirá permitir instalar apps de este origen).\n`);

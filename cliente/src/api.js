@@ -10,7 +10,10 @@ let base = leer(CLAVE + '_base') || 'operacion';
 // Dirección del servidor. Vacía = el mismo servidor que abrió la página (escritorio y navegador).
 // La app instalada en el celular (APK) la pide la primera vez.
 export const esApk = () => typeof window !== 'undefined' && !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
-let servidor = (leer('clidep_servidor') || '').replace(/\/+$/, '');
+// El APK «nube» trae de fábrica la dirección del servidor en la nube (__SERVIDOR__, la fija el compilador con CLIDEP_SERVIDOR);
+// así entra directo sin pedirla. Se puede cambiar después desde la App, como en el APK normal.
+const SERVIDOR_FABRICA = typeof __SERVIDOR__ === 'string' ? __SERVIDOR__ : '';
+let servidor = (leer('clidep_servidor') || (esApk() ? SERVIDOR_FABRICA : '') || '').replace(/\/+$/, '');
 const oyentes = new Set();
 
 export function fijarToken(t, b) {

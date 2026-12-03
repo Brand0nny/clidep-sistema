@@ -23,7 +23,8 @@ const comun = {
   nodePaths: process.env.NODE_PATH ? process.env.NODE_PATH.split(path.delimiter) : [],
   logLevel: 'warning',
 };
-const define = (app) => ({ 'process.env.NODE_ENV': '"production"', __APP__: JSON.stringify(app) });
+// CLIDEP_SERVIDOR: dirección del servidor que el APK «nube» trae de fábrica (vacía en los demás).
+const define = (app) => ({ 'process.env.NODE_ENV': '"production"', __APP__: JSON.stringify(app), __SERVIDOR__: JSON.stringify(process.env.CLIDEP_SERVIDOR || '') });
 // ---- App de DEMOSTRACIÓN (APK aparte): la App móvil con el servidor del sistema dentro y su propia base SQLite.
 // El servidor (servidor/) se compila para el celular cambiando lo que depende de Node por cliente/src/demo/shims
 // (MySQL → SQLite, Express → un enrutador mínimo, archivos → guardados en el celular). El SQLite es sql.js;
