@@ -7,3 +7,4 @@ instaladores/
 movil-android/
 datos/clave-sesiones.txt
 movil-android-demo/
+recursos/certificados/*.pem

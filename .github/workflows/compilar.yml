@@ -81,6 +81,11 @@ jobs:
         with:
           node-version: 20
       - run: npm install
+      - name: Certificados de Amazon RDS (para conectarse a una base de datos en AWS con conexión cifrada)
+        shell: bash
+        run: |
+          curl -fsSL https://truststore.pki.rds.amazonaws.com/global/global-bundle.pem -o recursos/certificados/rds-global-bundle.pem
+          grep -c "BEGIN CERTIFICATE" recursos/certificados/rds-global-bundle.pem
       - run: npm run exe -- --publish never
       - uses: actions/upload-artifact@v4
         with:

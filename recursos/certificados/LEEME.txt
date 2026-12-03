@@ -1,0 +1,1 @@
+Aquí GitHub Actions descarga rds-global-bundle.pem (certificados de Amazon RDS) al compilar.

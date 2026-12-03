@@ -27,7 +27,7 @@ function renombrar(sql, n) {
 }
 
 async function conectar(c) {
-  return mysql.createConnection({ host: c.host || 'localhost', port: Number(c.port || 3306), user: c.user || 'root', password: c.password || '', multipleStatements: true, dateStrings: true, ...(c.ssl ? { ssl: c.ssl } : {}) });
+  return mysql.createConnection({ host: c.host || 'localhost', port: Number(c.port || 3306), user: c.user || 'root', password: c.password || '', multipleStatements: true, dateStrings: true, connectTimeout: 60000, ...(c.ssl ? { ssl: c.ssl } : {}) });
 }
 
 async function existe(c, n) {

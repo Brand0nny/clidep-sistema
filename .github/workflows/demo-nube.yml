@@ -1,0 +1,73 @@
+# Base de datos DEMOSTRATIVA en la nube (Amazon Aurora MySQL Serverless v2, la del MVP para presentar el sistema).
+# Carga en ella los datos de prueba del sistema con el mismo instalador de siempre: sucursales, usuarios de demostración
+# (contraseña clidep123), pacientes, movimientos, y citas de HOY y de mañana. Por eso corre cada mañana: la demostración
+# siempre tiene agenda del día. También se puede correr a mano (Actions › Base demo en la nube › Run workflow).
+#
+# Necesita tres secretos del repositorio: DEMO_DB_HOST (dirección de la base en AWS), DEMO_DB_USER y DEMO_DB_PASSWORD.
+# Los datos quedan como base de la clínica («clidep» y «clidep_dw») para que el sistema de escritorio, apuntando a esta
+# base, abra directamente la demostración. Cada carga BORRA lo capturado el día anterior: solo para datos ficticios.
+name: Base demo en la nube
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '47 11 * * *'   # 5:47 de la mañana en Monterrey
+
+concurrency: demo-nube
+
+jobs:
+  cargar:
+    name: Cargar datos de demostración
+    runs-on: ubuntu-latest
+    env:
+      DB_HOST: ${{ secrets.DEMO_DB_HOST }}
+      DB_PORT: '3306'
+      DB_USER: ${{ secrets.DEMO_DB_USER }}
+      DB_PASSWORD: ${{ secrets.DEMO_DB_PASSWORD }}
+      DB_SSL: '1'
+      # El instalador crea la «base de prueba» con estos nombres: son los de la base de la clínica del sistema.
+      DB_NAME_PRUEBA: clidep
+      DW_NAME_PRUEBA: clidep_dw
+      DB_NAME: clidep_no_se_usa
+      DW_NAME: clidep_dw_no_se_usa
+      ELECTRON_SKIP_BINARY_DOWNLOAD: '1'
+      DIR_FOTOS: /tmp/fotos
+    steps:
+      - name: ¿Ya está configurada la base demo?
+        id: hay
+        run: |
+          if [ -z "$DB_HOST" ]; then echo "Faltan los secretos DEMO_DB_HOST, DEMO_DB_USER y DEMO_DB_PASSWORD; no hay nada que cargar."; echo "si=0" >> "$GITHUB_OUTPUT"; else echo "si=1" >> "$GITHUB_OUTPUT"; fi
+      - uses: actions/checkout@v4
+        if: steps.hay.outputs.si == '1'
+      - uses: actions/setup-node@v4
+        if: steps.hay.outputs.si == '1'
+        with:
+          node-version: 20
+      - name: Dependencias y certificados de Amazon RDS
+        if: steps.hay.outputs.si == '1'
+        run: |
+          npm install --no-audit --no-fund
+          curl -fsSL https://truststore.pki.rds.amazonaws.com/global/global-bundle.pem -o recursos/certificados/rds-global-bundle.pem
+      - name: Despertar la base (en pausa tarda unos segundos) y cargar la demostración
+        if: steps.hay.outputs.si == '1'
+        run: |
+          for i in 1 2 3; do
+            if node scripts/instalar.js --solo-prueba -y; then exit 0; fi
+            echo "Intento $i sin éxito; la base puede estar despertando. Reintento en 20 s."; sleep 20
+          done
+          exit 1
+      - name: Revisar lo cargado
+        if: steps.hay.outputs.si == '1'
+        run: |
+          node -e "
+            const mysql = require('mysql2/promise'); const { opcionesSsl } = require('./servidor/ssl');
+            (async () => {
+              const c = await mysql.createConnection({ host: process.env.DB_HOST, user: process.env.DB_USER, password: process.env.DB_PASSWORD, database: 'clidep', connectTimeout: 60000, ...opcionesSsl() });
+              const [[u]] = await c.query('SELECT COUNT(*) n FROM usuario');
+              const [[p]] = await c.query('SELECT COUNT(*) n FROM paciente');
+              const [[h]] = await c.query('SELECT COUNT(*) n FROM cita WHERE fecha = CURDATE()');
+              const [[s]] = await c.query(\"SHOW SESSION STATUS LIKE 'Ssl_cipher'\");
+              console.log('Usuarios', u.n, '| Pacientes', p.n, '| Citas de hoy', h.n, '| Conexión cifrada', s.Value || 'NO');
+              await c.end();
+              if (!u.n || !p.n || !s.Value) process.exit(1);
+            })().catch((e) => { console.error(e.message); process.exit(1); });"

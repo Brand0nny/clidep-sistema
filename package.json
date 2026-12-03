@@ -1,6 +1,6 @@
 {
   "name": "sistema-clidep",
-  "version": "3.5.0",
+  "version": "3.6.0",
   "description": "Sistema CLIDEP: Núcleo común, Recepción, Nutriólogos, Inventario y App móvil sobre una API REST única y MySQL transaccional (base de operación y base de prueba), con ETL al esquema de reportes",
   "private": true,
   "main": "electron/main.cjs",
@@ -55,6 +55,7 @@
       "!cliente/dist/demo-servidor.cjs",
       "package.json",
       "recursos/ejemplo/**",
+      "recursos/certificados/**",
       "recursos/icono.png"
     ],
     "win": {

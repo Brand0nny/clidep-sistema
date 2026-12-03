@@ -26,6 +26,7 @@ function entornoServidor(c) {
   Object.assign(process.env, {
     DB_HOST: c.conexion.host || 'localhost', DB_PORT: String(c.conexion.port || 3306),
     DB_USER: c.conexion.user || 'root', DB_PASSWORD: c.conexion.password || '',
+    DB_SSL: c.conexion.nube ? '1' : '0',
     PORT: String(c.puerto || 3000), JWT_SECRETO: c.jwt, ETL_MINUTOS: '5',
     DIR_FOTOS: path.join(DATOS(), 'fotos'),
   });
@@ -83,7 +84,10 @@ ipcMain.handle('config:guardar', async (_, c) => {
 // La contraseña de MySQL no regresa a la ventana; si viene enmascarada, se usa la guardada.
 function conexionReal(c = {}) {
   const g = (leerConfig() || {}).conexion || {};
-  return { host: c.host || 'localhost', port: Number(c.port) || 3306, user: c.user || 'root', password: c.password === '••••••••' ? g.password || '' : c.password || '' };
+  const r = { host: c.host || 'localhost', port: Number(c.port) || 3306, user: c.user || 'root', password: c.password === '••••••••' ? g.password || '' : c.password || '', nube: !!c.nube };
+  // Base en la nube: conexión cifrada (con los certificados de AWS si es una base de Amazon).
+  if (r.nube) Object.defineProperty(r, 'ssl', { value: require(path.join(RAIZ, 'servidor', 'ssl.js')).opcionesSsl({ DB_SSL: '1', DB_HOST: r.host }).ssl, enumerable: false });
+  return r;
 }
 function normalizarUrl(u) {
   let x = String(u || '').trim().replace(/\/+$/, '');
@@ -95,6 +99,8 @@ function mensajeMysql(e) {
   const m = e.sqlMessage || e.message || String(e);
   if (e.code === 'ECONNREFUSED') return 'No hay un MySQL encendido en esa dirección y puerto.';
   if (e.code === 'ER_ACCESS_DENIED_ERROR') return 'MySQL rechazó el usuario o la contraseña.';
+  if (e.code === 'ETIMEDOUT') return 'La base no respondió. Si está en la nube, revisa que permita conexiones desde esta red.';
+  if (/certificate|self.signed/i.test(m)) return 'No se pudo comprobar el certificado de la base en la nube.';
   return m;
 }
 

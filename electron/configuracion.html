@@ -62,7 +62,7 @@
   <section id="paso-servidor" class="oculto">
     <a class="volver" data-volver>‹ Volver</a>
     <h1>Servidor en esta computadora</h1>
-    <p class="sub">Necesitas MySQL 8 instalado y encendido en esta computadora.</p>
+    <p class="sub">Necesitas MySQL 8 encendido en esta computadora o una base de datos MySQL en la nube.</p>
     <div class="tarjeta">
       <h2>Conexión a MySQL</h2>
       <div class="rejilla">
@@ -70,6 +70,7 @@
         <label>Puerto<input id="port" type="number" value="3306"></label>
         <label>Usuario<input id="user" type="text" value="root"></label>
         <label>Contraseña<input id="password" type="password"></label>
+        <label class="casilla ancho"><input id="nube" type="checkbox"><span>La base de datos está en la nube (por ejemplo, Amazon RDS): usar conexión cifrada.</span></label>
       </div>
       <div class="acciones"><button class="btn" id="probar-mysql">Probar conexión</button></div>
       <p id="mysql-res" class="aviso oculto"></p>
@@ -115,7 +116,9 @@
   const $ = (id) => document.getElementById(id);
   const mostrar = (id) => ['paso-modo', 'paso-servidor', 'paso-cliente'].forEach((x) => $(x).classList.toggle('oculto', x !== id));
   const aviso = (el, txt, bien) => { el.textContent = txt; el.className = 'aviso ' + (bien ? 'bien' : 'mal'); };
-  const conexion = () => ({ host: $('host').value.trim(), port: $('port').value, user: $('user').value.trim(), password: $('password').value });
+  const conexion = () => ({ host: $('host').value.trim(), port: $('port').value, user: $('user').value.trim(), password: $('password').value, nube: $('nube').checked });
+  // Una dirección de Amazon RDS siempre va cifrada.
+  $('host').addEventListener('input', () => { if (/\.rds\.amazonaws\.com$/i.test($('host').value.trim())) $('nube').checked = true; });
   let estado = null;
 
   document.querySelectorAll('[data-modo]').forEach((b) => b.onclick = () => mostrar('paso-' + b.dataset.modo));
@@ -124,7 +127,7 @@
   // Configuración anterior (al cambiarla desde el menú).
   window.clidep.leer().then((c) => {
     if (!c) return;
-    if (c.conexion) { $('host').value = c.conexion.host; $('port').value = c.conexion.port; $('user').value = c.conexion.user; $('password').value = c.conexion.password; }
+    if (c.conexion) { $('host').value = c.conexion.host; $('port').value = c.conexion.port; $('user').value = c.conexion.user; $('password').value = c.conexion.password; $('nube').checked = !!c.conexion.nube; }
     if (c.puerto) $('puerto').value = c.puerto;
     if (c.url) $('url').value = c.url;
   });
