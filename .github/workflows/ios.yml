@@ -10,7 +10,7 @@ on:
 jobs:
   ios:
     name: App de iPhone (simulador)
-    runs-on: macos-14
+    runs-on: macos-latest
     timeout-minutes: 40
     env:
       CLIDEP_SERVIDOR: https://16-58-131-133.sslip.io
